@@ -124,6 +124,10 @@
           [id]="'event-card-' + event.id"
           [class.is-closed]="closed"
           [class.is-highlighted]="highlightedEventId() === event.id"
+          tabindex="0"
+          [attr.aria-label]="'Voir l\'aperçu de l\'événement ' + event.titre"
+          (click)="openPreview(event)"
+          (keydown.enter)="openPreview(event)"
         >
           <div class="card-top">
             <div class="badge-group">
@@ -149,7 +153,8 @@
                 class="fav-icon-btn"
                 [class.favorited]="favoriService.isFavorite(event.id)"
                 [disabled]="favoriService.isPending(event.id)"
-                (click)="favoriService.toggleFavorite(event.id)"
+                (click)="$event.stopPropagation(); favoriService.toggleFavorite(event.id)"
+                (keydown.enter)="$event.stopPropagation()"
                 [attr.aria-pressed]="favoriService.isFavorite(event.id)"
                 [title]="favoriService.isFavorite(event.id) ? 'Retirer des favoris' : 'Ajouter aux favoris'"
                 aria-label="Ajouter ou retirer des favoris"
@@ -226,7 +231,7 @@
             </div>
           }
 
-          <div class="card-actions">
+          <div class="card-actions" (click)="$event.stopPropagation()" (keydown.enter)="$event.stopPropagation()">
             @if (closed) {
               <button type="button" class="btn-secondary action-btn" disabled>
                 Inscriptions fermées
@@ -289,7 +294,7 @@
           </div>
 
           @if (manageable) {
-            <div class="manage-actions">
+            <div class="manage-actions" (click)="$event.stopPropagation()" (keydown.enter)="$event.stopPropagation()">
               <button type="button" class="btn-manage-edit" (click)="openEditModal(event)">
                 Modifier
               </button>
@@ -300,7 +305,7 @@
           }
 
           @if (isParticipantsOpen(event.id)) {
-            <div class="participants-panel">
+            <div class="participants-panel" (click)="$event.stopPropagation()">
               @if (isParticipantsLoading(event.id)) {
                 <p class="participants-muted">Chargement des participants...</p>
               } @else if (getParticipants(event.id); as details) {
@@ -326,6 +331,163 @@
           }
         </article>
       }
+    </div>
+  }
+
+  @if (previewEvent(); as pe) {
+    @let peStatus = getMyStatus(pe.id);
+    @let peClosed = isClosed(pe);
+    @let peTone = getGaugeTone(pe);
+    @let comments = getComments(pe.id);
+    <div class="modal-backdrop" (click)="closePreview()">
+      <div
+        class="modal-card preview-card"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="event-preview-title"
+        (click)="$event.stopPropagation()"
+      >
+        <div class="modal-header">
+          <div class="preview-heading">
+            <div class="badge-group">
+              <span class="category-badge">{{ pe.categorieLibelle }}</span>
+              @if (peClosed) {
+                <span class="status-badge closed">Terminé</span>
+              } @else if (peStatus?.statut === 'INSCRIT') {
+                <span class="status-badge inscrit">Inscrit</span>
+              } @else if (peStatus?.statut === 'EN_ATTENTE') {
+                <span class="status-badge waitlist">
+                  En liste d'attente · Position #{{ peStatus?.rang ?? 1 }}
+                </span>
+              }
+            </div>
+            <h2 id="event-preview-title" class="event-title">{{ pe.titre }}</h2>
+            <span class="author-tag">
+              @if (isMyEvent(pe)) { Organisé par vous } @else { Par {{ pe.auteurNom }} }
+            </span>
+          </div>
+          <button type="button" class="modal-close" aria-label="Fermer" (click)="closePreview()">×</button>
+        </div>
+
+        <p class="preview-description">{{ pe.description }}</p>
+
+        <div class="event-meta">
+          <div class="meta-row">
+            <span class="meta-label">Date</span>
+            <span class="meta-value">{{ formatDate(pe.dateEvenement) }}</span>
+          </div>
+          @if (pe.lieu || pe.adresse) {
+            <div class="meta-row">
+              <span class="meta-label">Lieu</span>
+              <span class="meta-value">
+                {{ pe.lieu }}
+                @if (pe.lieu && pe.adresse) { — }
+                {{ pe.adresse }}
+              </span>
+            </div>
+          }
+          <div class="meta-row">
+            <span class="meta-label">Places</span>
+            <span class="meta-value">
+              @if (pe.capaciteMax !== null) {
+                {{ pe.nombreInscrits }} / {{ pe.capaciteMax }} inscrits ·
+                <span class="gauge-remaining" [class]="'tone-' + peTone">
+                  @if (pe.complet) {
+                    Complet@if (pe.nombreEnAttente > 0) { · {{ pe.nombreEnAttente }} en attente }
+                  } @else {
+                    {{ pe.placesRestantes }} place{{ (pe.placesRestantes ?? 0) > 1 ? 's' : '' }} restante{{ (pe.placesRestantes ?? 0) > 1 ? 's' : '' }}
+                  }
+                </span>
+              } @else {
+                {{ pe.nombreInscrits }} inscrit{{ pe.nombreInscrits > 1 ? 's' : '' }} · Places illimitées
+              }
+            </span>
+          </div>
+        </div>
+
+        <div class="preview-divider"></div>
+
+        <section class="comments-section" aria-label="Commentaires de l'événement">
+          <h3 class="comments-heading">Commentaires ({{ comments.length }})</h3>
+
+          @if (isCommentsLoading(pe.id)) {
+            <p class="comments-muted">Chargement des commentaires...</p>
+          } @else if (comments.length === 0) {
+            <p class="comments-muted">Aucun commentaire pour le moment. Lancez la discussion !</p>
+          } @else {
+            <ul class="comments-list">
+              @for (comment of comments; track comment.id) {
+                @let fullName = comment.auteurPrenom + ' ' + comment.auteurNom;
+                <li class="comment-row">
+                  <div class="comment-avatar">{{ getInitials(fullName) }}</div>
+                  <div class="comment-content">
+                    <div class="comment-header">
+                      <div class="comment-author-group">
+                        <span class="comment-author">{{ fullName }}</span>
+                        <span class="comment-date">{{ formatRelativeDate(comment.createdAt) }}</span>
+                      </div>
+
+                      @if (canDeleteComment(comment)) {
+                        @if (confirmDeleteCommentId() === comment.id) {
+                          <div class="comment-confirm-delete">
+                            <button
+                              type="button"
+                              class="btn-confirm-del"
+                              [disabled]="deletingCommentIds().has(comment.id)"
+                              (click)="confirmDeleteComment(pe.id, comment)"
+                            >
+                              Confirmer
+                            </button>
+                            <button type="button" class="btn-cancel-del" (click)="cancelDeleteComment()">
+                              Annuler
+                            </button>
+                          </div>
+                        } @else {
+                          <button
+                            type="button"
+                            class="btn-delete-comment"
+                            (click)="askDeleteComment(comment.id)"
+                          >
+                            Supprimer
+                          </button>
+                        }
+                      }
+                    </div>
+                    <div class="comment-bubble">{{ comment.texte }}</div>
+                  </div>
+                </li>
+              }
+            </ul>
+          }
+
+          @if (commentErrors()[pe.id]) {
+            <div class="comment-error" role="alert">{{ commentErrors()[pe.id] }}</div>
+          }
+
+          <form class="comment-form" (ngSubmit)="onSubmitComment(pe.id)">
+            <label class="comment-form-label" for="event-preview-comment">Ajouter un commentaire</label>
+            <textarea
+              id="event-preview-comment"
+              name="eventPreviewComment"
+              class="input-sleek comment-input"
+              rows="3"
+              maxlength="2000"
+              [ngModel]="getCommentDraft(pe.id)"
+              (ngModelChange)="setCommentDraft(pe.id, $event)"
+              placeholder="Posez une question ou partagez votre avis sur l'événement..."
+            ></textarea>
+            <div class="comment-form-actions">
+              <button
+                type="submit"
+                class="btn-sorbonne btn-comment-submit"
+                [disabled]="submittingCommentIds().has(pe.id) || !getCommentDraft(pe.id).trim()"
+              >
+                {{ submittingCommentIds().has(pe.id) ? 'Publication...' : 'Publier' }}
+              </button>
+            </div>
+          </form>
+        </section>
+      </div>
     </div>
   }
 

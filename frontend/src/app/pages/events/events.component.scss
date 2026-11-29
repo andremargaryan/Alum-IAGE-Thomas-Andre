@@ -203,6 +203,7 @@
   display: flex;
   flex-direction: column;
   gap: 1rem;
+  cursor: pointer;
   padding: 1.35rem;
   background: var(--bg-elevated);
   border: 1px solid rgba(212, 175, 55, 0.45);
@@ -214,6 +215,11 @@
     border-color: rgba(212, 175, 55, 0.78);
     box-shadow: 0 12px 32px -10px rgba(212, 175, 55, 0.25);
     transform: translateY(-2px);
+  }
+
+  &:focus-visible {
+    outline: 2px solid rgba(212, 175, 55, 0.85);
+    outline-offset: 3px;
   }
 
   &.is-closed {
@@ -483,6 +489,7 @@
 
 .card-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.6rem;
 }
@@ -593,6 +600,206 @@
     font-size: 0.76rem;
     color: var(--text-secondary);
   }
+}
+
+/* Aperçu d'un événement (modale) */
+.preview-card {
+  max-width: 680px;
+}
+
+.preview-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+
+  .event-title {
+    font-size: 1.4rem;
+  }
+}
+
+.preview-description {
+  font-size: 0.92rem;
+  color: var(--text-secondary);
+  line-height: 1.6;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.preview-divider {
+  height: 1px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.comments-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.comments-heading {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.comment-form-label {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.comments-muted {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.comments-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.comment-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+}
+
+.comment-avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  font-size: 0.68rem;
+  font-weight: 700;
+  background: rgba(59, 130, 246, 0.18);
+  border: 1px solid rgba(59, 130, 246, 0.45);
+  color: #bfdbfe;
+}
+
+.comment-content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.comment-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.comment-author-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.45rem;
+}
+
+.comment-author {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.comment-date {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
+.comment-bubble {
+  padding: 0.6rem 0.8rem;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  line-height: 1.5;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.btn-delete-comment,
+.btn-confirm-del,
+.btn-cancel-del {
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  font-family: var(--font-sans);
+  font-size: 0.7rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-delete-comment {
+  border: 1px solid rgba(248, 113, 113, 0.32);
+  background: transparent;
+  color: #fca5a5;
+
+  &:hover {
+    background: rgba(239, 68, 68, 0.14);
+    border-color: rgba(248, 113, 113, 0.6);
+  }
+}
+
+.comment-confirm-delete {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.btn-confirm-del {
+  border: 1px solid rgba(239, 68, 68, 0.6);
+  background: rgba(239, 68, 68, 0.22);
+  color: #fecaca;
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+}
+
+.btn-cancel-del {
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: transparent;
+  color: var(--text-secondary);
+}
+
+.comment-error {
+  padding: 0.5rem 0.75rem;
+  border-radius: 10px;
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  color: #fecaca;
+  font-size: 0.78rem;
+}
+
+.comment-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.comment-input {
+  resize: vertical;
+  min-height: 60px;
+}
+
+.comment-form-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.btn-comment-submit {
+  padding: 0.55rem 1.2rem;
+  font-size: 0.82rem;
 }
 
 .spinner {

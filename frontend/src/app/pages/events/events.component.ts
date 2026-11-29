@@ -1,8 +1,9 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, HostListener, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { catchError, forkJoin, of } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
+import { CommentService } from '../../core/services/comment.service';
 import { EventService } from '../../core/services/event.service';
 import { FavoriService } from '../../core/services/favori.service';
 import { NotificationService } from '../../core/services/notification.service';
@@ -12,6 +13,7 @@ import {
   InscriptionStatus,
   ParticipantsResponse
 } from '../../models/event.model';
+import { CommentItem } from '../../models/forum.model';
 
 @Component({
   selector: 'app-events',
@@ -22,6 +24,7 @@ import {
 })
 export class EventsComponent implements OnInit {
   private readonly eventService = inject(EventService);
+  private readonly commentService = inject(CommentService);
   private readonly authService = inject(AuthService);
   private readonly notificationService = inject(NotificationService);
   readonly favoriService = inject(FavoriService);
@@ -70,6 +73,22 @@ export class EventsComponent implements OnInit {
   readonly openParticipantsIds = signal<Set<number>>(new Set());
   readonly loadingParticipantsIds = signal<Set<number>>(new Set());
   readonly pendingEventIds = signal<Set<number>>(new Set());
+
+  // Aperçu d'un événement (modale) — dérivé de la liste pour rester à jour
+  readonly previewEventId = signal<number | null>(null);
+  readonly previewEvent = computed(() => {
+    const id = this.previewEventId();
+    return id === null ? null : this.events().find((e) => e.id === id) ?? null;
+  });
+
+  // Commentaires par événement (un événement est un post côté back)
+  readonly loadingCommentsIds = signal<Set<number>>(new Set());
+  readonly commentsByEvent = signal<Record<number, CommentItem[]>>({});
+  readonly commentDrafts = signal<Record<number, string>>({});
+  readonly submittingCommentIds = signal<Set<number>>(new Set());
+  readonly commentErrors = signal<Record<number, string>>({});
+  readonly confirmDeleteCommentId = signal<number | null>(null);
+  readonly deletingCommentIds = signal<Set<number>>(new Set());
 
   readonly loading = signal(true);
   readonly errorMessage = signal<string | null>(null);
@@ -469,6 +488,140 @@ export class EventsComponent implements OnInit {
     return this.participantsByEvent()[eventId] ?? null;
   }
 
+  // --- Aperçu & commentaires ---
+
+  openPreview(event: EventItem): void {
+    this.confirmDeleteCommentId.set(null);
+    this.previewEventId.set(event.id);
+    // Rechargement à chaque ouverture pour voir les nouveaux commentaires
+    this.loadComments(event.id);
+  }
+
+  @HostListener('document:keydown.escape')
+  closePreview(): void {
+    if (this.previewEventId() === null) return;
+    this.previewEventId.set(null);
+    this.confirmDeleteCommentId.set(null);
+  }
+
+  isCommentsLoading(eventId: number): boolean {
+    return this.loadingCommentsIds().has(eventId);
+  }
+
+  getComments(eventId: number): CommentItem[] {
+    return this.commentsByEvent()[eventId] ?? [];
+  }
+
+  canDeleteComment(comment: CommentItem): boolean {
+    const user = this.authService.currentUser();
+    if (!user) return false;
+    return user.role === 'ADMIN' || comment.auteurId === user.userId;
+  }
+
+  getCommentDraft(eventId: number): string {
+    return this.commentDrafts()[eventId] ?? '';
+  }
+
+  setCommentDraft(eventId: number, value: string): void {
+    this.commentDrafts.update((map) => ({ ...map, [eventId]: value }));
+    if (this.commentErrors()[eventId]) {
+      this.clearCommentError(eventId);
+    }
+  }
+
+  onSubmitComment(eventId: number): void {
+    const texte = this.getCommentDraft(eventId).trim();
+    if (!texte) {
+      this.setCommentError(eventId, 'Le commentaire ne peut pas être vide.');
+      return;
+    }
+    if (texte.length > 2000) {
+      this.setCommentError(eventId, 'Le commentaire est trop long (2000 caractères max).');
+      return;
+    }
+    if (this.submittingCommentIds().has(eventId)) return;
+
+    this.submittingCommentIds.update((set) => this.toggleInSet(set, eventId, true));
+
+    this.commentService.addComment(eventId, { texte }).subscribe({
+      next: (created) => {
+        this.commentsByEvent.update((map) => ({
+          ...map,
+          [eventId]: [...(map[eventId] ?? []), created]
+        }));
+        this.commentDrafts.update((map) => ({ ...map, [eventId]: '' }));
+        this.submittingCommentIds.update((set) => this.toggleInSet(set, eventId, false));
+      },
+      error: (err) => {
+        this.submittingCommentIds.update((set) => this.toggleInSet(set, eventId, false));
+        this.setCommentError(
+          eventId,
+          this.extractErrorMessage(err) || 'Impossible de publier le commentaire.'
+        );
+      }
+    });
+  }
+
+  askDeleteComment(commentId: number): void {
+    this.confirmDeleteCommentId.set(commentId);
+  }
+
+  cancelDeleteComment(): void {
+    this.confirmDeleteCommentId.set(null);
+  }
+
+  confirmDeleteComment(eventId: number, comment: CommentItem): void {
+    if (!this.canDeleteComment(comment) || this.deletingCommentIds().has(comment.id)) return;
+
+    this.deletingCommentIds.update((set) => this.toggleInSet(set, comment.id, true));
+
+    this.commentService.deleteComment(comment.id).subscribe({
+      next: () => {
+        this.commentsByEvent.update((map) => ({
+          ...map,
+          [eventId]: (map[eventId] ?? []).filter((c) => c.id !== comment.id)
+        }));
+        this.confirmDeleteCommentId.set(null);
+        this.deletingCommentIds.update((set) => this.toggleInSet(set, comment.id, false));
+      },
+      error: (err) => {
+        this.confirmDeleteCommentId.set(null);
+        this.deletingCommentIds.update((set) => this.toggleInSet(set, comment.id, false));
+        this.setCommentError(
+          eventId,
+          this.extractErrorMessage(err) || 'Suppression refusée ou impossible.'
+        );
+      }
+    });
+  }
+
+  getInitials(fullName: string): string {
+    const parts = fullName.trim().split(/\s+/).filter(Boolean);
+    if (parts.length === 0) return '?';
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  }
+
+  formatRelativeDate(isoDate: string): string {
+    const date = new Date(isoDate);
+    if (Number.isNaN(date.getTime())) return isoDate;
+
+    const diffSeconds = Math.floor((Date.now() - date.getTime()) / 1000);
+    if (diffSeconds < 60) return "À l'instant";
+    const diffMinutes = Math.floor(diffSeconds / 60);
+    if (diffMinutes < 60) return `Il y a ${diffMinutes} min`;
+    const diffHours = Math.floor(diffMinutes / 60);
+    if (diffHours < 24) return `Il y a ${diffHours} h`;
+    const diffDays = Math.floor(diffHours / 24);
+    if (diffDays < 7) return `Il y a ${diffDays} j`;
+
+    return new Intl.DateTimeFormat('fr-FR', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric'
+    }).format(date);
+  }
+
   getGaugeTone(event: EventItem): 'normal' | 'warning' | 'full' | 'unlimited' {
     if (event.capaciteMax === null) return 'unlimited';
     if (event.complet) return 'full';
@@ -579,6 +732,47 @@ export class EventsComponent implements OnInit {
         el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }, 100);
     }
+  }
+
+  private loadComments(eventId: number): void {
+    this.loadingCommentsIds.update((set) => this.toggleInSet(set, eventId, true));
+    this.clearCommentError(eventId);
+
+    this.commentService.getComments(eventId).subscribe({
+      next: (comments) => {
+        this.commentsByEvent.update((map) => ({ ...map, [eventId]: comments }));
+        this.loadingCommentsIds.update((set) => this.toggleInSet(set, eventId, false));
+      },
+      error: (err) => {
+        this.loadingCommentsIds.update((set) => this.toggleInSet(set, eventId, false));
+        this.setCommentError(
+          eventId,
+          this.extractErrorMessage(err) || 'Impossible de charger les commentaires.'
+        );
+      }
+    });
+  }
+
+  private setCommentError(eventId: number, message: string): void {
+    this.commentErrors.update((map) => ({ ...map, [eventId]: message }));
+  }
+
+  private clearCommentError(eventId: number): void {
+    this.commentErrors.update((map) => {
+      const next = { ...map };
+      delete next[eventId];
+      return next;
+    });
+  }
+
+  private toggleInSet(set: Set<number>, id: number, present: boolean): Set<number> {
+    const next = new Set(set);
+    if (present) {
+      next.add(id);
+    } else {
+      next.delete(id);
+    }
+    return next;
   }
 
   private setPending(eventId: number, pending: boolean): void {
