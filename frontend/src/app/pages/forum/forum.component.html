@@ -1,1 +1,396 @@
-<div class="container"><h2>Forum Alumni (ALUMNI-22 à venir)</h2></div>
+<section class="forum-page">
+  @if (selectedPost(); as post) {
+    <!-- VUE DÉTAIL D'UN SUJET (inspirée de la maquette) -->
+    @let comments = commentsByPost()[post.id] ?? [];
+    @let loadingComments = loadingCommentsIds().has(post.id);
+
+    <div class="detail-topbar">
+      <button type="button" class="btn-back" (click)="backToList()">
+        ← Retour aux posts
+      </button>
+    </div>
+
+    <article class="detail-card">
+      <div class="detail-author-row">
+        <div class="author-left">
+          <div class="avatar-circle" [class.is-me]="isMyPost(post)">
+            {{ getInitials(post.auteurNom) }}
+          </div>
+          <div class="author-meta">
+            <span class="author-name">
+              {{ post.auteurNom }}
+              @if (isMyPost(post)) {
+                <span class="me-tag">(Moi)</span>
+              }
+            </span>
+            <span class="post-submeta">
+              Publié {{ formatRelativeDate(post.createdAt).toLowerCase() }}
+            </span>
+          </div>
+        </div>
+        <span class="category-badge">{{ post.categorieLibelle }}</span>
+      </div>
+
+      <h1 class="detail-title">{{ post.titre }}</h1>
+      <p class="detail-description">{{ post.description }}</p>
+
+      <div class="detail-actions">
+        <button
+          type="button"
+          class="action-pill like-btn"
+          [class.liked]="post.likeParMoi"
+          [disabled]="pendingLikeIds().has(post.id)"
+          (click)="onToggleLike(post)"
+          [attr.aria-pressed]="post.likeParMoi"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+          </svg>
+          <span>{{ post.nombreLikes }} Like{{ post.nombreLikes > 1 ? 's' : '' }}</span>
+        </button>
+
+        <button
+          type="button"
+          class="action-pill fav-btn"
+          [class.favorited]="favoriService.isFavorite(post.id)"
+          [disabled]="favoriService.isPending(post.id)"
+          (click)="favoriService.toggleFavorite(post.id)"
+          [attr.aria-pressed]="favoriService.isFavorite(post.id)"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+          </svg>
+          <span>{{ favoriService.isFavorite(post.id) ? 'En favori' : 'Sauvegarder' }}</span>
+        </button>
+      </div>
+
+      <div class="detail-divider"></div>
+
+      <section class="comments-section" aria-label="Commentaires">
+        <h2 class="comments-heading">
+          Commentaires ({{ comments.length }})
+        </h2>
+
+        @if (loadingComments) {
+          <p class="comments-loading">Chargement des commentaires...</p>
+        } @else if (comments.length === 0) {
+          <p class="comments-empty">Aucun commentaire pour le moment. Soyez le premier à répondre !</p>
+        } @else {
+          <ul class="comments-list">
+            @for (comment of comments; track comment.id) {
+              @let fullName = comment.auteurPrenom + ' ' + comment.auteurNom;
+              <li class="comment-row">
+                <div class="avatar-circle small">
+                  {{ getInitials(fullName) }}
+                </div>
+                <div class="comment-content">
+                  <div class="comment-header">
+                    <div class="comment-author-group">
+                      <span class="comment-author">{{ fullName }}</span>
+                      <span class="comment-date">{{ formatRelativeDate(comment.createdAt) }}</span>
+                    </div>
+
+                    @if (canDeleteComment(comment)) {
+                      @if (confirmDeleteCommentId() === comment.id) {
+                        <div class="comment-confirm-delete">
+                          <button
+                            type="button"
+                            class="btn-confirm-del"
+                            [disabled]="deletingCommentIds().has(comment.id)"
+                            (click)="confirmDeleteComment(post.id, comment)"
+                          >
+                            Confirmer
+                          </button>
+                          <button
+                            type="button"
+                            class="btn-cancel-del"
+                            (click)="cancelDeleteComment()"
+                          >
+                            Annuler
+                          </button>
+                        </div>
+                      } @else {
+                        <button
+                          type="button"
+                          class="btn-delete-comment"
+                          (click)="askDeleteComment(comment.id)"
+                        >
+                          Supprimer
+                        </button>
+                      }
+                    }
+                  </div>
+                  <div class="comment-bubble">
+                    {{ comment.texte }}
+                  </div>
+                </div>
+              </li>
+            }
+          </ul>
+        }
+
+        @if (commentErrors()[post.id]) {
+          <div class="comment-error">{{ commentErrors()[post.id] }}</div>
+        }
+
+        <form class="comment-form-detail" (ngSubmit)="onSubmitComment(post.id)">
+          <label class="comment-form-label" [for]="'detail-comment-' + post.id">
+            Ajouter un commentaire
+          </label>
+          <textarea
+            class="input-sleek comment-input"
+            rows="3"
+            maxlength="2000"
+            [id]="'detail-comment-' + post.id"
+            [name]="'comment-' + post.id"
+            [ngModel]="getCommentDraft(post.id)"
+            (ngModelChange)="setCommentDraft(post.id, $event)"
+            placeholder="Écrivez votre réponse ou apportez vos conseils ici..."
+          ></textarea>
+          <div class="comment-form-actions">
+            <button
+              type="submit"
+              class="btn-sorbonne btn-comment-submit"
+              [disabled]="submittingCommentIds().has(post.id)"
+            >
+              {{ submittingCommentIds().has(post.id) ? 'Publication...' : 'Publier' }}
+            </button>
+          </div>
+        </form>
+      </section>
+    </article>
+  } @else {
+    <!-- VUE LISTE DES DISCUSSIONS (inspirée de la maquette) -->
+    <header class="forum-hero">
+      <div class="eyebrow">
+        <span class="gold-dot"></span>
+        <span>Communauté Sorbonne MIAGE</span>
+      </div>
+      <h1 class="page-title">
+        Espace Forum &amp; <span class="serif-italic text-sorbonne-accent">Discussions</span>
+      </h1>
+      <p class="page-subtitle">
+        Partagez des offres, demandez des retours d'expérience ou échangez avec les alumni du réseau.
+      </p>
+    </header>
+
+    @if (pageSuccessMessage()) {
+      <div class="alert-success">{{ pageSuccessMessage() }}</div>
+    }
+
+    <div class="toolbar-card">
+      <div class="toolbar-top">
+        <div class="search-box">
+          <input
+            type="text"
+            class="input-sleek"
+            name="quickSearch"
+            [ngModel]="quickSearch()"
+            (ngModelChange)="quickSearch.set($event)"
+            placeholder="Rechercher une discussion, un mot-clé, un auteur..."
+            aria-label="Rechercher une discussion"
+          />
+        </div>
+
+        <div class="toolbar-actions">
+          <button
+            type="button"
+            class="btn-my-posts"
+            [class.active]="onlyMyPosts()"
+            (click)="toggleMyPosts()"
+          >
+            Mes posts
+          </button>
+          <button type="button" class="btn-sorbonne btn-new-post" (click)="openCreateModal()">
+            + Nouveau post
+          </button>
+        </div>
+      </div>
+
+      <div class="category-pills" role="group" aria-label="Filtrer par thématique">
+        <button
+          type="button"
+          class="cat-pill"
+          [class.active]="selectedCategoryId() === null"
+          (click)="selectCategory(null)"
+        >
+          Toutes
+        </button>
+        @for (cat of categories(); track cat.id) {
+          <button
+            type="button"
+            class="cat-pill"
+            [class.active]="selectedCategoryId() === cat.id"
+            (click)="selectCategory(selectedCategoryId() === cat.id ? null : cat.id)"
+          >
+            {{ cat.libelle }}
+          </button>
+        }
+
+        @if (hasActiveFilters()) {
+          <button type="button" class="btn-reset" (click)="resetFilters()">
+            Réinitialiser
+          </button>
+        }
+      </div>
+    </div>
+
+    @if (errorMessage()) {
+      <div class="alert-error" role="alert">{{ errorMessage() }}</div>
+    }
+
+    @if (loading()) {
+      <div class="loading-state">
+        <span class="spinner"></span>
+        <span>Chargement des discussions...</span>
+      </div>
+    } @else if (filteredPosts().length === 0) {
+      <div class="empty-state">
+        <p class="empty-title">Aucun sujet trouvé</p>
+        <p class="empty-subtitle">
+          Lancez une nouvelle discussion ou modifiez vos filtres.
+        </p>
+        @if (hasActiveFilters()) {
+          <button type="button" class="btn-secondary" (click)="resetFilters()">
+            Afficher tous les sujets
+          </button>
+        }
+      </div>
+    } @else {
+      <div class="posts-list">
+        @for (post of filteredPosts(); track post.id) {
+          @let commentCount = getCommentCount(post.id);
+
+          <article class="post-row-card" (click)="openPostDetail(post.id)">
+            <div class="row-header">
+              <div class="author-left">
+                <div class="avatar-circle" [class.is-me]="isMyPost(post)">
+                  {{ getInitials(post.auteurNom) }}
+                </div>
+                <div class="author-meta">
+                  <span class="author-name">
+                    {{ post.auteurNom }}
+                    @if (isMyPost(post)) {
+                      <span class="me-tag">(Moi)</span>
+                    }
+                  </span>
+                  <span class="post-submeta">
+                    {{ formatRelativeDate(post.createdAt) }}
+                  </span>
+                </div>
+              </div>
+
+              <span class="category-badge">{{ post.categorieLibelle }}</span>
+            </div>
+
+            <div class="row-body">
+              <h2 class="post-title">{{ post.titre }}</h2>
+              <p class="post-excerpt">« {{ post.description }} »</p>
+            </div>
+
+            <div class="row-footer">
+              <div class="stats-group">
+                <button
+                  type="button"
+                  class="stat-like-btn"
+                  [class.liked]="post.likeParMoi"
+                  [disabled]="pendingLikeIds().has(post.id)"
+                  (click)="$event.stopPropagation(); onToggleLike(post)"
+                  [attr.aria-pressed]="post.likeParMoi"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+                  </svg>
+                  <span>{{ post.nombreLikes }} like{{ post.nombreLikes > 1 ? 's' : '' }}</span>
+                </button>
+
+                <span class="stat-item">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                  </svg>
+                  <span>
+                    @if (commentCount !== null) {
+                      {{ commentCount }} commentaire{{ commentCount > 1 ? 's' : '' }}
+                    } @else {
+                      Commentaires
+                    }
+                  </span>
+                </span>
+              </div>
+
+              <button
+                type="button"
+                class="btn-open-post"
+                (click)="$event.stopPropagation(); openPostDetail(post.id)"
+              >
+                Voir le post →
+              </button>
+            </div>
+          </article>
+        }
+      </div>
+    }
+  }
+
+  @if (showCreateModal()) {
+    <div class="modal-backdrop" (click)="closeCreateModal()">
+      <div class="modal-panel" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="forum-modal-title">
+        <div class="modal-header">
+          <h2 id="forum-modal-title">Nouveau sujet</h2>
+          <button type="button" class="modal-close" (click)="closeCreateModal()" aria-label="Fermer">
+            ×
+          </button>
+        </div>
+
+        @if (modalError()) {
+          <div class="alert-error">{{ modalError() }}</div>
+        }
+
+        <form class="modal-form" (ngSubmit)="onSubmitCreatePost()">
+          <label class="field">
+            <span>Titre du sujet *</span>
+            <input
+              type="text"
+              class="input-sleek"
+              name="formTitre"
+              maxlength="200"
+              [(ngModel)]="formTitre"
+              placeholder="Ex : Retour d'expérience sur l'alternance en Data"
+              required
+            />
+          </label>
+
+          <label class="field">
+            <span>Thématique *</span>
+            <select class="input-sleek" name="formCategorieId" [(ngModel)]="formCategorieId" required>
+              @for (cat of categories(); track cat.id) {
+                <option [ngValue]="cat.id">{{ cat.libelle }}</option>
+              }
+            </select>
+          </label>
+
+          <label class="field">
+            <span>Description *</span>
+            <textarea
+              class="input-sleek"
+              name="formDescription"
+              rows="5"
+              [(ngModel)]="formDescription"
+              placeholder="Détaillez votre question, offre ou sujet de discussion..."
+              required
+            ></textarea>
+          </label>
+
+          <div class="modal-actions">
+            <button type="button" class="btn-secondary" (click)="closeCreateModal()" [disabled]="creatingPost()">
+              Annuler
+            </button>
+            <button type="submit" class="btn-sorbonne" [disabled]="creatingPost()">
+              {{ creatingPost() ? 'Publication...' : 'Publier le sujet' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+</section>

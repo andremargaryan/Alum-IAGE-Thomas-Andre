@@ -1,0 +1,42 @@
+info:
+  name: 05 - Léa crée un événement d'une place
+  type: http
+  seq: 5
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/events"
+  headers:
+    - name: Accept
+      value: application/json
+    - name: Content-Type
+      value: application/json
+    - name: Authorization
+      value: "Bearer {{jetonLea}}"
+  auth: inherit
+  body:
+    type: json
+    data: |-
+      {
+        "titre": "Test Notifs Événement",
+        "description": "Événement d'une place pour tester les notifications.",
+        "categorieId": 1,
+        "dateEvenement": "2027-06-15T19:00:00",
+        "lieu": "Paris",
+        "adresse": "12 rue de Tolbiac, 75013 Paris",
+        "capaciteMax": 1
+      }
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Statut HTTP 201", function () {
+            expect(res.getStatus()).to.equal(201);
+        });
+
+        test("ID événement enregistré", function () {
+            const body = res.getBody();
+            expect(body.id).to.be.a("number");
+            bru.setVar("notifEventId", String(body.id));
+        });

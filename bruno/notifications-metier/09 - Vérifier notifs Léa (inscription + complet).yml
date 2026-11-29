@@ -1,0 +1,33 @@
+info:
+  name: 09 - Vérifier notifs Léa (inscription + complet)
+  type: http
+  seq: 9
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/notifications"
+  headers:
+    - name: Accept
+      value: application/json
+    - name: Authorization
+      value: "Bearer {{jetonLea}}"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Statut HTTP 200", function () {
+            expect(res.getStatus()).to.equal(200);
+        });
+
+        test("Léa a reçu les notifications Nouvelle inscription et Événement complet", function () {
+            const eventId = Number(bru.getVar("notifEventId"));
+            const notifs = res.getBody().notifications;
+            const insc = notifs.find(n => n.postId === eventId && n.type === "EVENT_INSCRIPTION");
+            const full = notifs.find(n => n.postId === eventId && n.type === "EVENT_FULL");
+            expect(insc).to.not.be.undefined;
+            expect(insc.titre).to.equal("Nouvelle inscription");
+            expect(full).to.not.be.undefined;
+            expect(full.titre).to.equal("Événement complet");
+        });

@@ -1,8 +1,10 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import { catchError, forkJoin, of } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
 import { EventService } from '../../core/services/event.service';
+import { FavoriService } from '../../core/services/favori.service';
 import { NotificationService } from '../../core/services/notification.service';
 import {
   EventCategory,
@@ -22,6 +24,8 @@ export class EventsComponent implements OnInit {
   private readonly eventService = inject(EventService);
   private readonly authService = inject(AuthService);
   private readonly notificationService = inject(NotificationService);
+  readonly favoriService = inject(FavoriService);
+  private readonly route = inject(ActivatedRoute);
 
   aVenir = true;
 
@@ -70,6 +74,7 @@ export class EventsComponent implements OnInit {
   readonly loading = signal(true);
   readonly errorMessage = signal<string | null>(null);
   readonly pageSuccessMessage = signal<string | null>(null);
+  readonly highlightedEventId = signal<number | null>(null);
   readonly feedbackMessage = signal<{ eventId: number; text: string; type: 'success' | 'info' | 'error' } | null>(null);
 
   // Modale création / modification d'événement
@@ -104,6 +109,20 @@ export class EventsComponent implements OnInit {
     this.authService.refreshCurrentUser().subscribe({ error: () => {} });
     this.loadEvents();
     this.loadCategories();
+
+    this.route.queryParams.subscribe((params) => {
+      const rawId = params['eventId'];
+      const eventId = rawId ? Number(rawId) : null;
+      if (eventId && !Number.isNaN(eventId)) {
+        this.highlightedEventId.set(eventId);
+        this.quickSearch.set('');
+        this.selectedCategoryId.set(null);
+        this.onlyMyInscriptions.set(false);
+        if (!this.loading()) {
+          this.ensureEventVisibleAndScroll(eventId);
+        }
+      }
+    });
   }
 
   isMyEvent(event: EventItem): boolean {
@@ -301,6 +320,11 @@ export class EventsComponent implements OnInit {
           this.events.set(items);
           this.loading.set(false);
           this.loadMyInscriptions(items);
+
+          const targetId = this.highlightedEventId();
+          if (targetId !== null) {
+            this.ensureEventVisibleAndScroll(targetId);
+          }
         },
         error: (err) => {
           this.loading.set(false);
@@ -540,6 +564,21 @@ export class EventsComponent implements OnInit {
         });
       }
     });
+  }
+
+  private ensureEventVisibleAndScroll(eventId: number): void {
+    const exists = this.events().some((e) => e.id === eventId);
+    if (!exists && this.aVenir) {
+      this.aVenir = false;
+      this.loadEvents();
+      return;
+    }
+    if (exists) {
+      setTimeout(() => {
+        const el = document.getElementById(`event-card-${eventId}`);
+        el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 100);
+    }
   }
 
   private setPending(eventId: number, pending: boolean): void {

@@ -1,0 +1,29 @@
+info:
+  name: 18 - Vérifier notif Camille (post favori commenté)
+  type: http
+  seq: 18
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/notifications"
+  headers:
+    - name: Accept
+      value: application/json
+    - name: Authorization
+      value: "Bearer {{jetonCamille}}"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Statut HTTP 200", function () {
+            expect(res.getStatus()).to.equal(200);
+        });
+
+        test("Camille (favori) a reçu la notification de nouveau commentaire", function () {
+            const postId = Number(bru.getVar("notifForumPostId"));
+            const notifs = res.getBody().notifications;
+            const found = notifs.find(n => n.postId === postId && n.titre === "Nouveau commentaire");
+            expect(found).to.not.be.undefined;
+        });

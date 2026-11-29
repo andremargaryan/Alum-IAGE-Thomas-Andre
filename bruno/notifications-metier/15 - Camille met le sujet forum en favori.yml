@@ -1,0 +1,28 @@
+info:
+  name: 15 - Camille met le sujet forum en favori
+  type: http
+  seq: 15
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/posts/{{notifForumPostId}}/favorite"
+  headers:
+    - name: Accept
+      value: application/json
+    - name: Authorization
+      value: "Bearer {{jetonCamille}}"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Statut HTTP 200", function () {
+            expect(res.getStatus()).to.equal(200);
+        });
+
+        test("Le sujet forum est ajouté aux favoris", function () {
+            const body = res.getBody();
+            expect(body.postId).to.equal(Number(bru.getVar("notifForumPostId")));
+            expect(body.favori).to.equal(true);
+        });

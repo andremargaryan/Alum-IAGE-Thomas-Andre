@@ -1,4 +1,7 @@
 import { Component, ElementRef, HostListener, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
+import { AuthService } from '../../../core/services/auth.service';
+import { ForumService } from '../../../core/services/forum.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { NotificationItem } from '../../../models/notification.model';
 
@@ -11,6 +14,9 @@ import { NotificationItem } from '../../../models/notification.model';
 })
 export class NotificationBellComponent {
   readonly notificationService = inject(NotificationService);
+  private readonly authService = inject(AuthService);
+  private readonly forumService = inject(ForumService);
+  private readonly router = inject(Router);
   private readonly elementRef = inject(ElementRef<HTMLElement>);
 
   readonly isOpen = signal(false);
@@ -27,6 +33,47 @@ export class NotificationBellComponent {
   onSelectNotification(notif: NotificationItem): void {
     if (!notif.isRead) {
       this.notificationService.markAsRead(notif.notifId);
+    }
+    this.isOpen.set(false);
+    this.navigateToTarget(notif);
+  }
+
+  private navigateToTarget(notif: NotificationItem): void {
+    if (notif.type === 'ORGANIZER_REQUEST') {
+      if (this.authService.hasRole(['ADMIN'])) {
+        this.router.navigate(['/admin']);
+      }
+      return;
+    }
+
+    if (notif.type === 'ROLE_CHANGE') {
+      this.router.navigate(['/mon-compte']);
+      return;
+    }
+
+    if (notif.type === 'EVENT_DELETED') {
+      this.router.navigate(['/events']);
+      return;
+    }
+
+    if (notif.type.startsWith('EVENT_')) {
+      if (notif.postId !== null) {
+        this.router.navigate(['/events'], { queryParams: { eventId: notif.postId } });
+      } else {
+        this.router.navigate(['/events']);
+      }
+      return;
+    }
+
+    if (notif.postId !== null) {
+      this.forumService.getPostById(notif.postId).subscribe({
+        next: () => {
+          this.router.navigate(['/forum'], { queryParams: { postId: notif.postId } });
+        },
+        error: () => {
+          this.router.navigate(['/events'], { queryParams: { eventId: notif.postId } });
+        }
+      });
     }
   }
 

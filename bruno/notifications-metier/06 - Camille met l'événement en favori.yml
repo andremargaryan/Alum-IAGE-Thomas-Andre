@@ -1,0 +1,28 @@
+info:
+  name: 06 - Camille met l'événement en favori
+  type: http
+  seq: 6
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/posts/{{notifEventId}}/favorite"
+  headers:
+    - name: Accept
+      value: application/json
+    - name: Authorization
+      value: "Bearer {{jetonCamille}}"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Statut HTTP 200", function () {
+            expect(res.getStatus()).to.equal(200);
+        });
+
+        test("L'événement est ajouté aux favoris", function () {
+            const body = res.getBody();
+            expect(body.postId).to.equal(Number(bru.getVar("notifEventId")));
+            expect(body.favori).to.equal(true);
+        });

@@ -236,6 +236,7 @@ public class NotificationService {
         creerNotification(
                 "Événement complet",
                 "L'événement \"" + evenement.getTitre() + "\" que vous avez mis en favori est désormais complet.",
+                "EVENT_FULL",
                 evenement,
                 destinataires
         );

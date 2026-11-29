@@ -1,0 +1,31 @@
+info:
+  name: 10 - Vérifier notif Camille (événement favori complet)
+  type: http
+  seq: 10
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/notifications"
+  headers:
+    - name: Accept
+      value: application/json
+    - name: Authorization
+      value: "Bearer {{jetonCamille}}"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Statut HTTP 200", function () {
+            expect(res.getStatus()).to.equal(200);
+        });
+
+        test("Camille a reçu la notification Événement complet pour son favori", function () {
+            const eventId = Number(bru.getVar("notifEventId"));
+            const notifs = res.getBody().notifications;
+            const found = notifs.find(n => n.postId === eventId && n.type === "EVENT_FULL");
+            expect(found).to.not.be.undefined;
+            expect(found.titre).to.equal("Événement complet");
+            expect(found.message).to.include("favori");
+        });

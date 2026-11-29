@@ -1,0 +1,30 @@
+info:
+  name: 13 - Vérifier notif Sarah (place libérée)
+  type: http
+  seq: 13
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/notifications"
+  headers:
+    - name: Accept
+      value: application/json
+    - name: Authorization
+      value: "Bearer {{jetonSarah}}"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Statut HTTP 200", function () {
+            expect(res.getStatus()).to.equal(200);
+        });
+
+        test("Sarah a reçu la notification de place libérée", function () {
+            const eventId = Number(bru.getVar("notifEventId"));
+            const notifs = res.getBody().notifications;
+            const found = notifs.find(n => n.postId === eventId && n.type === "EVENT_PROMOTION");
+            expect(found).to.not.be.undefined;
+            expect(found.titre).to.include("Place libérée");
+        });

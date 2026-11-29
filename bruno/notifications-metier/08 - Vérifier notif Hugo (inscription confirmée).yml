@@ -1,0 +1,30 @@
+info:
+  name: 08 - Vérifier notif Hugo (inscription confirmée)
+  type: http
+  seq: 8
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/notifications"
+  headers:
+    - name: Accept
+      value: application/json
+    - name: Authorization
+      value: "Bearer {{jetonHugo}}"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Statut HTTP 200", function () {
+            expect(res.getStatus()).to.equal(200);
+        });
+
+        test("Hugo a reçu la notification d'inscription confirmée", function () {
+            const eventId = Number(bru.getVar("notifEventId"));
+            const notifs = res.getBody().notifications;
+            const found = notifs.find(n => n.postId === eventId && n.type === "EVENT_INSCRIPTION");
+            expect(found).to.not.be.undefined;
+            expect(found.titre).to.equal("Inscription confirmée");
+        });

@@ -1,0 +1,38 @@
+info:
+  name: 14 - Hugo publie un sujet sur le forum
+  type: http
+  seq: 14
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/posts"
+  headers:
+    - name: Accept
+      value: application/json
+    - name: Content-Type
+      value: application/json
+    - name: Authorization
+      value: "Bearer {{jetonHugo}}"
+  auth: inherit
+  body:
+    type: json
+    data: |-
+      {
+        "titre": "Test Notifs Forum",
+        "description": "Sujet de test pour vérifier les notifications de commentaires.",
+        "categorieId": 6
+      }
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Statut HTTP 201", function () {
+            expect(res.getStatus()).to.equal(201);
+        });
+
+        test("ID du post forum enregistré", function () {
+            const body = res.getBody();
+            expect(body.id).to.be.a("number");
+            bru.setVar("notifForumPostId", String(body.id));
+        });

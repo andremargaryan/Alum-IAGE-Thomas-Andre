@@ -1,0 +1,26 @@
+info:
+  name: 11 - Sarah s'inscrit en liste d'attente
+  type: http
+  seq: 11
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/events/{{notifEventId}}/inscriptions"
+  headers:
+    - name: Accept
+      value: application/json
+    - name: Authorization
+      value: "Bearer {{jetonSarah}}"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Statut HTTP 200", function () {
+            expect(res.getStatus()).to.equal(200);
+        });
+
+        test("Sarah est placée en liste d'attente au rang 1", function () {
+            expect(res.getBody()).to.deep.equal({ statut: "EN_ATTENTE", rang: 1 });
+        });

@@ -1,0 +1,20 @@
+info:
+  name: 12 - Hugo se désinscrit (promeut Sarah)
+  type: http
+  seq: 12
+
+http:
+  method: DELETE
+  url: "{{baseUrl}}/api/events/{{notifEventId}}/inscriptions"
+  headers:
+    - name: Authorization
+      value: "Bearer {{jetonHugo}}"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Statut HTTP 204", function () {
+            expect(res.getStatus()).to.equal(204);
+        });

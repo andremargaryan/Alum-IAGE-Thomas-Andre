@@ -1,0 +1,16 @@
+info:
+  name: Notifications Métier (Événements, Favoris & Forum)
+  type: folder
+  seq: 8
+
+request:
+  auth: inherit
+
+docs: |-
+  Lance ce dossier dans l'ordre avec le backend démarré sur localhost:8080.
+  Teste toutes les notifications métier :
+  - Inscription confirmée (participant)
+  - Nouvelle inscription + événement complet (organisateur)
+  - Événement mis en favori devenu complet
+  - Promotion depuis la liste d'attente
+  - Nouveau commentaire sur un post forum (auteur + favoris)

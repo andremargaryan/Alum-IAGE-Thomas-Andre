@@ -1,0 +1,30 @@
+info:
+  name: 16 - Sarah commente le sujet forum
+  type: http
+  seq: 16
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/posts/{{notifForumPostId}}/comments"
+  headers:
+    - name: Accept
+      value: application/json
+    - name: Content-Type
+      value: application/json
+    - name: Authorization
+      value: "Bearer {{jetonSarah}}"
+  auth: inherit
+  body:
+    type: json
+    data: |-
+      {
+        "texte": "Très bon sujet, voici mon retour !"
+      }
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Statut HTTP 201", function () {
+            expect(res.getStatus()).to.equal(201);
+        });

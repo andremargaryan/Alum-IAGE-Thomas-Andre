@@ -1,0 +1,26 @@
+info:
+  name: 07 - Hugo s'inscrit à l'événement (devient complet)
+  type: http
+  seq: 7
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/events/{{notifEventId}}/inscriptions"
+  headers:
+    - name: Accept
+      value: application/json
+    - name: Authorization
+      value: "Bearer {{jetonHugo}}"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Statut HTTP 200", function () {
+            expect(res.getStatus()).to.equal(200);
+        });
+
+        test("Hugo est inscrit", function () {
+            expect(res.getBody()).to.deep.equal({ statut: "INSCRIT", rang: null });
+        });

@@ -219,6 +219,11 @@
   &.is-closed {
     opacity: 0.82;
   }
+
+  &.is-highlighted {
+    border-color: rgba(226, 184, 87, 0.78);
+    box-shadow: 0 0 0 3px rgba(226, 184, 87, 0.16), 0 18px 38px -18px rgba(226, 184, 87, 0.35);
+  }
 }
 
 .card-top {
@@ -226,6 +231,46 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 0.5rem;
+}
+
+.card-top-right {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-shrink: 0;
+}
+
+.fav-icon-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text-muted);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+
+  svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  &:hover:not(:disabled) {
+    border-color: rgba(226, 184, 87, 0.55);
+    color: #fde68a;
+  }
+
+  &.favorited {
+    border-color: rgba(226, 184, 87, 0.65);
+    background: rgba(226, 184, 87, 0.16);
+    color: var(--sorbonne-gold);
+
+    svg {
+      fill: currentColor;
+    }
+  }
 }
 
 .badge-group {

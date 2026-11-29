@@ -25,6 +25,7 @@ public class CommentaireService {
     private final CommentaireRepository commentaireRepository;
     private final PostRepository postRepository;
     private final UserRepository userRepository;
+    private final NotificationService notificationService;
 
     // Ajouter un commentaire sur un post (Forum ou Événement)
     @Transactional
@@ -38,6 +39,7 @@ public class CommentaireService {
         commentaire.setTexte(dto.getTexte().trim());
 
         Commentaire enregistre = commentaireRepository.save(commentaire);
+        notificationService.notifierNouveauCommentaire(post, auteur);
         return CommentaireResponseDto.from(enregistre);
     }
 
