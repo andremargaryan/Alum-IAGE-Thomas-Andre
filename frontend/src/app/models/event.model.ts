@@ -15,6 +15,7 @@ export interface EventItem {
   createdAt: string;
   capaciteMax: number | null;
   nombreInscrits: number;
+  nombreEnAttente: number;
   placesRestantes: number | null;
   complet: boolean;
   tauxRemplissage: number | null;
@@ -38,5 +39,23 @@ export interface ParticipantsResponse {
 export interface EventFilterParams {
   motCle?: string;
   lieu?: string;
+  categorieId?: number | null;
   aVenir?: boolean;
 }
+
+export interface EventCategory {
+  id: number;
+  libelle: string;
+}
+
+export interface CreateEventRequest {
+  titre: string;
+  description: string;
+  categorieId: number;
+  dateEvenement: string;
+  lieu: string;
+  adresse: string;
+  capaciteMax: number | null;
+}
+
+export type UpdateEventRequest = CreateEventRequest;

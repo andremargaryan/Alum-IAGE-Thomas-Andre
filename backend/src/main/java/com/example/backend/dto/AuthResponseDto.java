@@ -1,5 +1,6 @@
 package com.example.backend.dto;
 
+import com.example.backend.entity.DemandeOrganisateur;
 import com.example.backend.entity.Role;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -20,5 +21,7 @@ public class AuthResponseDto {
     private String prenom;
     private String email;
     private Role role;
+    private DemandeOrganisateur demandeOrganisateur;
+    private String messageDemandeOrganisateur;
     private String ville;
 }

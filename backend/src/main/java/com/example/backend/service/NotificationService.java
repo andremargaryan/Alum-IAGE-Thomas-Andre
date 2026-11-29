@@ -1,12 +1,14 @@
 package com.example.backend.service;
 
 import com.example.backend.dto.NotificationResponseDto;
+import com.example.backend.dto.NotificationsFeedDto;
 import com.example.backend.entity.LiaisonNotification;
 import com.example.backend.entity.LiaisonNotificationId;
 import com.example.backend.entity.Notification;
 import com.example.backend.entity.Post;
 import com.example.backend.entity.PostEvenement;
 import com.example.backend.entity.PostFavori;
+import com.example.backend.entity.Role;
 import com.example.backend.entity.StatutUser;
 import com.example.backend.entity.User;
 import com.example.backend.repository.LiaisonNotificationRepository;
@@ -54,6 +56,13 @@ public class NotificationService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
+    public NotificationsFeedDto getMyNotificationsFeed(UtilisateurConnecte moi) {
+        List<NotificationResponseDto> list = getUserNotifications(moi, moi.userId(), false);
+        long unreadCount = getUnreadCount(moi, moi.userId());
+        return new NotificationsFeedDto(list, unreadCount);
+    }
+
     /**
      * Récupère le nombre de notifications non lues (pour la cloche)
      */
@@ -93,16 +102,26 @@ public class NotificationService {
 
     /**
      * À appeler lors d'une inscription confirmée à un événement :
+     * - confirme au participant son inscription
      * - notifie l'organisateur de la nouvelle inscription
      * - si la capacité maximale est atteinte, notifie l'organisateur et les utilisateurs ayant mis l'événement en favori
      */
     @Transactional
     public void notifierInscriptionEvenement(PostEvenement evenement, User inscrit, long nombreInscrits) {
+        creerNotification(
+                "Inscription confirmée",
+                "Votre inscription à l'événement \"" + evenement.getTitre() + "\" est confirmée.",
+                "EVENT_INSCRIPTION",
+                evenement,
+                List.of(inscrit)
+        );
+
         User organisateur = evenement.getUser();
         if (!organisateur.getId().equals(inscrit.getId())) {
             creerNotification(
                     "Nouvelle inscription",
                     inscrit.getPrenom() + " " + inscrit.getNom() + " s'est inscrit(e) à votre événement \"" + evenement.getTitre() + "\".",
+                    "EVENT_INSCRIPTION",
                     evenement,
                     List.of(organisateur)
             );
@@ -112,6 +131,7 @@ public class NotificationService {
             creerNotification(
                     "Événement complet",
                     "Votre événement \"" + evenement.getTitre() + "\" a atteint sa capacité maximale (" + evenement.getCapaciteMax() + " places).",
+                    "EVENT_FULL",
                     evenement,
                     List.of(organisateur)
             );
@@ -125,10 +145,81 @@ public class NotificationService {
     @Transactional
     public void notifierPlaceLiberee(PostEvenement evenement, User promu) {
         creerNotification(
-                "Place libérée",
+                "Place libérée — Inscription confirmée",
                 "Une place s'est libérée : vous êtes maintenant inscrit(e) à l'événement \"" + evenement.getTitre() + "\".",
+                "EVENT_PROMOTION",
                 evenement,
                 List.of(promu)
+        );
+    }
+
+    /**
+     * À appeler lorsqu'un événement est supprimé : prévient tous les inscrits et personnes en liste d'attente.
+     */
+    @Transactional
+    public void notifierSuppressionEvenement(String titreEvenement, Collection<User> destinataires) {
+        creerNotification(
+                "Événement annulé",
+                "L'événement \"" + titreEvenement + "\" auquel vous étiez inscrit(e) a été annulé et supprimé.",
+                "EVENT_DELETED",
+                null,
+                destinataires
+        );
+    }
+
+    /**
+     * À appeler lorsqu'un administrateur modifie le rôle d'un utilisateur.
+     */
+    @Transactional
+    public void notifierChangementRole(User user, Role ancienRole, Role nouveauRole) {
+        String libelleRole = switch (nouveauRole) {
+            case ORGANISATEUR -> "Organisateur";
+            case ADMIN -> "Administrateur";
+            case ETUDIANT -> "Étudiant";
+        };
+        String message = (ancienRole == Role.ETUDIANT && nouveauRole == Role.ORGANISATEUR)
+                ? "Félicitations ! Votre compte dispose désormais du statut Organisateur : vous pouvez créer des événements."
+                : "Votre rôle sur la plateforme a été mis à jour : vous avez désormais le statut " + libelleRole + ".";
+        creerNotification(
+                "Mise à jour de votre statut",
+                message,
+                "ROLE_CHANGE",
+                null,
+                List.of(user)
+        );
+    }
+
+    /**
+     * À appeler lorsqu'un étudiant soumet une demande pour devenir Organisateur :
+     * notifie tous les administrateurs actifs.
+     */
+    @Transactional
+    public void notifierNouvelleDemandeOrganisateur(User demandeur, String motivation, Collection<User> admins) {
+        String base = demandeur.getPrenom() + " " + demandeur.getNom()
+                + " souhaite obtenir le statut Organisateur.";
+        String msg = (motivation != null && !motivation.isBlank())
+                ? base + " Message : « " + motivation.trim() + " »"
+                : base;
+        creerNotification(
+                "Nouvelle demande Organisateur",
+                msg,
+                "ORGANIZER_REQUEST",
+                null,
+                admins
+        );
+    }
+
+    /**
+     * À appeler lorsqu'un administrateur refuse la demande Organisateur d'un utilisateur.
+     */
+    @Transactional
+    public void notifierRefusOrganisateur(User user) {
+        creerNotification(
+                "Demande Organisateur refusée",
+                "Votre demande pour obtenir le statut Organisateur a été refusée. Vous pouvez soumettre une nouvelle demande depuis votre espace Mon compte.",
+                "ROLE_CHANGE",
+                null,
+                List.of(user)
         );
     }
 
@@ -177,6 +268,10 @@ public class NotificationService {
     // ------------------------------------------------------------ Outils
 
     private void creerNotification(String titre, String message, Post post, Collection<User> destinataires) {
+        creerNotification(titre, message, "INFO", post, destinataires);
+    }
+
+    private void creerNotification(String titre, String message, String type, Post post, Collection<User> destinataires) {
         Map<Integer, User> uniquesActifs = new LinkedHashMap<>();
         for (User u : destinataires) {
             if (u != null && u.getStatut() == StatutUser.ACTIF && u.isNotificationsActives()) {
@@ -190,6 +285,7 @@ public class NotificationService {
         Notification notif = new Notification();
         notif.setTitre(tronquer(titre, 150));
         notif.setMessage(tronquer(message, 500));
+        notif.setType(tronquer(type == null || type.isBlank() ? "INFO" : type, 40));
         notif.setPost(post);
         Notification saved = notificationRepository.save(notif);
 

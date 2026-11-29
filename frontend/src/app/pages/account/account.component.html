@@ -1,0 +1,208 @@
+<section class="account-page">
+  <header class="page-hero">
+    <div class="eyebrow">
+      <span class="gold-dot"></span>
+      <span>Espace personnel Alum-IAGE</span>
+    </div>
+    <h1 class="page-title">
+      Mon <span class="serif-italic text-sorbonne-accent">compte</span>
+    </h1>
+    <p class="page-subtitle">
+      Gérez vos informations personnelles et suivez votre statut au sein de la communauté MIAGE.
+    </p>
+  </header>
+
+  <div class="account-grid">
+    <!-- Bloc 1 : Mes informations -->
+    <article class="glass-card">
+      <div class="card-header">
+        <h2>Mes informations</h2>
+        @if (loadingProfile()) {
+          <span class="sync-tag">Synchronisation...</span>
+        }
+      </div>
+
+      <form (ngSubmit)="onSaveProfile()" class="account-form">
+        <div class="inline-row">
+          <div class="field">
+            <label for="acc-prenom">Prénom</label>
+            <input
+              id="acc-prenom"
+              name="prenom"
+              type="text"
+              class="input-sleek"
+              [(ngModel)]="prenom"
+              required
+            />
+          </div>
+
+          <div class="field">
+            <label for="acc-nom">Nom</label>
+            <input
+              id="acc-nom"
+              name="nom"
+              type="text"
+              class="input-sleek"
+              [(ngModel)]="nom"
+              required
+            />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="acc-email">Adresse email</label>
+          <input
+            id="acc-email"
+            name="email"
+            type="email"
+            class="input-sleek"
+            [(ngModel)]="email"
+            required
+          />
+        </div>
+
+        <div class="field">
+          <label for="acc-ville">Ville</label>
+          <input
+            id="acc-ville"
+            name="ville"
+            type="text"
+            class="input-sleek"
+            placeholder="Paris"
+            [(ngModel)]="ville"
+          />
+        </div>
+
+        <div class="form-separator">
+          <span>Changer le mot de passe (facultatif)</span>
+        </div>
+
+        <div class="inline-row">
+          <div class="field">
+            <label for="acc-password">Nouveau mot de passe</label>
+            <input
+              id="acc-password"
+              name="motDePasse"
+              type="password"
+              class="input-sleek"
+              placeholder="6 caractères min."
+              [(ngModel)]="motDePasse"
+            />
+          </div>
+
+          <div class="field">
+            <label for="acc-confirm">Confirmation</label>
+            <input
+              id="acc-confirm"
+              name="confirmPassword"
+              type="password"
+              class="input-sleek"
+              placeholder="••••••••"
+              [(ngModel)]="confirmPassword"
+            />
+          </div>
+        </div>
+
+        @if (profileError()) {
+          <div class="alert-error" role="alert">{{ profileError() }}</div>
+        }
+
+        @if (profileSuccess()) {
+          <div class="alert-success">{{ profileSuccess() }}</div>
+        }
+
+        <button type="submit" class="btn-sorbonne submit-btn" [disabled]="savingProfile()">
+          @if (savingProfile()) {
+            <span class="spinner"></span> Enregistrement...
+          } @else {
+            Enregistrer les modifications
+          }
+        </button>
+      </form>
+    </article>
+
+    <!-- Bloc 2 : Mon statut -->
+    <article class="glass-card status-card">
+      <div class="card-header">
+        <h2>Mon statut</h2>
+        <span class="role-pill" [class]="'role-' + (authService.userRole() || 'ETUDIANT').toLowerCase()">
+          {{ roleLabel() }}
+        </span>
+      </div>
+
+      <p class="status-description">
+        @if (authService.userRole() === 'ETUDIANT') {
+          Votre compte dispose actuellement des accès étudiant (consultation du forum et inscription aux événements).
+        } @else if (authService.userRole() === 'ORGANISATEUR') {
+          Vous disposez du statut Organisateur : vous pouvez publier de nouveaux événements pour la communauté.
+        } @else {
+          Vous disposez des droits d'administration pour gérer la communauté et valider les demandes Organisateur.
+        }
+      </p>
+
+      @if (authService.userRole() === 'ETUDIANT') {
+        @if (authService.demandeOrganisateur() === 'PENDING') {
+          <div class="pending-banner">
+            <span class="pending-badge">En attente</span>
+            <p>
+              Votre demande est en attente de validation par un administrateur.
+            </p>
+            @if (authService.currentUser()?.messageDemandeOrganisateur; as sentMsg) {
+              <p class="sent-motivation">« {{ sentMsg }} »</p>
+            }
+          </div>
+        } @else {
+          @if (authService.demandeOrganisateur() === 'REJECTED') {
+            <div class="rejected-note">
+              Votre précédente demande a été refusée. Vous pouvez soumettre une nouvelle demande ci-dessous.
+            </div>
+          }
+
+          <div class="field">
+            <label for="org-message">Message ou motivation pour les administrateurs (recommandé)</label>
+            <textarea
+              id="org-message"
+              name="requestMessage"
+              rows="3"
+              maxlength="1000"
+              class="input-sleek textarea-sleek"
+              placeholder="Ex : Je souhaite organiser des afterworks et conférences pour la promo M1/M2 MIAGE..."
+              [(ngModel)]="requestMessage"
+            ></textarea>
+          </div>
+
+          <button
+            type="button"
+            class="btn-sorbonne request-btn"
+            [disabled]="requestingOrganizer()"
+            (click)="onRequestOrganizer()"
+          >
+            @if (requestingOrganizer()) {
+              <span class="spinner"></span> Envoi en cours...
+            } @else {
+              Demander à devenir Organisateur
+            }
+          </button>
+        }
+      } @else if (authService.userRole() === 'ORGANISATEUR') {
+        <div class="approved-banner">
+          <span class="approved-badge">Statut actif</span>
+          <p>Accédez à la page <a routerLink="/events">Événements</a> pour créer un événement.</p>
+        </div>
+      } @else if (authService.userRole() === 'ADMIN') {
+        <div class="approved-banner">
+          <span class="approved-badge">Admin</span>
+          <p>Accédez à l'<a routerLink="/admin">espace d'administration</a> pour traiter les demandes.</p>
+        </div>
+      }
+
+      @if (statusMessage()) {
+        <div
+          [class]="statusMessage()?.type === 'success' ? 'alert-success' : 'alert-error'"
+        >
+          {{ statusMessage()?.text }}
+        </div>
+      }
+    </article>
+  </div>
+</section>

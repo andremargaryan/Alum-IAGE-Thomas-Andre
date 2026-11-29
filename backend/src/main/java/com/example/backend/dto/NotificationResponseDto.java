@@ -9,6 +9,7 @@ public record NotificationResponseDto(
     Integer notifId,
     String titre,
     String message,
+    String type,
     Integer postId,
     LocalDateTime createdAt,
     boolean isRead
@@ -19,6 +20,7 @@ public record NotificationResponseDto(
                 notification.getId(),
                 notification.getTitre(),
                 notification.getMessage(),
+                notification.getType(),
                 notification.getPost() != null ? notification.getPost().getId() : null,
                 notification.getCreatedAt(),
                 liaison.isRead()

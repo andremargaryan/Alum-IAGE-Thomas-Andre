@@ -29,6 +29,7 @@ public class InscriptionService {
     private final PostEvenementRepository evenements;
     private final EvenementInscriptionRepository inscriptions;
     private final UserRepository utilisateurs;
+    private final NotificationService notificationService;
 
     @Transactional
     public InscriptionResponseDto inscrire(Integer evenementId, Integer userId) {
@@ -43,8 +44,8 @@ public class InscriptionService {
         }
 
         Integer capacite = evenement.getCapaciteMax();
-        boolean complet = capacite != null
-                && inscriptions.countByEvenementIdAndStatut(evenementId, StatutInscription.INSCRIT) >= capacite;
+        long inscritsActuels = inscriptions.countByEvenementIdAndStatut(evenementId, StatutInscription.INSCRIT);
+        boolean complet = capacite != null && inscritsActuels >= capacite;
         StatutInscription statut = complet ? StatutInscription.EN_ATTENTE : StatutInscription.INSCRIT;
 
         if (inscription == null) {
@@ -52,7 +53,13 @@ public class InscriptionService {
         }
         inscription.setStatut(statut);
         inscription.setDateInscription(LocalDateTime.now().truncatedTo(ChronoUnit.MILLIS));
-        return statutEtRang(inscriptions.save(inscription));
+        EvenementInscription saved = inscriptions.save(inscription);
+
+        if (statut == StatutInscription.INSCRIT) {
+            notificationService.notifierInscriptionEvenement(evenement, user, inscritsActuels + 1);
+        }
+
+        return statutEtRang(saved);
     }
 
     @Transactional
@@ -71,7 +78,10 @@ public class InscriptionService {
         inscription.setStatut(StatutInscription.DESINSCRIT);
         if (libereUnePlace) {
             fileAttente(evenementId).stream().findFirst()
-                    .ifPresent(premier -> premier.setStatut(StatutInscription.INSCRIT));
+                    .ifPresent(premier -> {
+                        premier.setStatut(StatutInscription.INSCRIT);
+                        notificationService.notifierPlaceLiberee(evenement, premier.getUser());
+                    });
         }
     }
 

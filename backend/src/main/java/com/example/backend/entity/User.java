@@ -47,6 +47,13 @@ public class User {
     private Role role = Role.ETUDIANT;
 
     @Enumerated(EnumType.STRING)
+    @Column(name = "demande_organisateur", nullable = false)
+    private DemandeOrganisateur demandeOrganisateur = DemandeOrganisateur.NONE;
+
+    @Column(name = "message_demande_organisateur", length = 1000)
+    private String messageDemandeOrganisateur;
+
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private StatutUser statut = StatutUser.ACTIF;
 

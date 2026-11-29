@@ -10,27 +10,58 @@
     <p class="page-subtitle">
       Conférences, afterworks et ateliers : suivez les places disponibles en direct et réservez votre place.
     </p>
+
+    @if (canCreateEvent()) {
+      <button type="button" class="btn-sorbonne create-trigger" (click)="openCreateModal()">
+        + Créer un événement
+      </button>
+    }
   </header>
 
-  <form class="filters-bar" (ngSubmit)="onSearch()">
-    <div class="filter-inputs">
+  @if (pageSuccessMessage()) {
+    <div class="alert-success">{{ pageSuccessMessage() }}</div>
+  }
+
+  <div class="filters-bar">
+    <div class="quick-search-row">
       <input
         type="text"
         class="input-sleek"
-        name="motCle"
-        [(ngModel)]="motCle"
-        placeholder="Rechercher par titre ou mot-clé..."
-        aria-label="Rechercher par mot-clé"
+        name="quickSearch"
+        [ngModel]="quickSearch()"
+        (ngModelChange)="quickSearch.set($event)"
+        placeholder="Recherche rapide par titre ou lieu (ex : Conférence, Paris)..."
+        aria-label="Recherche rapide par titre ou lieu"
       />
-      <input
-        type="text"
-        class="input-sleek"
-        name="lieu"
-        [(ngModel)]="lieu"
-        placeholder="Filtrer par lieu (ex: Paris)..."
-        aria-label="Filtrer par lieu"
-      />
-      <button type="submit" class="btn-sorbonne btn-filter">Filtrer</button>
+    </div>
+
+    <div class="category-pills" role="group" aria-label="Filtrer par catégorie et inscriptions">
+      <button
+        type="button"
+        class="cat-pill"
+        [class.active]="selectedCategoryId() === null && !onlyMyInscriptions()"
+        (click)="selectCategory(null); onlyMyInscriptions.set(false)"
+      >
+        Toutes
+      </button>
+      @for (cat of categories(); track cat.id) {
+        <button
+          type="button"
+          class="cat-pill"
+          [class.active]="selectedCategoryId() === cat.id"
+          (click)="selectCategory(selectedCategoryId() === cat.id ? null : cat.id)"
+        >
+          {{ cat.libelle }}
+        </button>
+      }
+      <button
+        type="button"
+        class="cat-pill my-inscriptions-pill"
+        [class.active]="onlyMyInscriptions()"
+        (click)="toggleMyInscriptions()"
+      >
+        Mes inscriptions
+      </button>
     </div>
 
     <div class="filter-tabs">
@@ -57,7 +88,7 @@
         </button>
       }
     </div>
-  </form>
+  </div>
 
   @if (errorMessage()) {
     <div class="alert-error" role="alert">{{ errorMessage() }}</div>
@@ -68,24 +99,25 @@
       <span class="spinner"></span>
       <span>Chargement des événements...</span>
     </div>
-  } @else if (events().length === 0) {
+  } @else if (filteredEvents().length === 0) {
     <div class="empty-state">
       <p class="empty-title">Aucun événement trouvé</p>
       <p class="empty-subtitle">
         Essayez de modifier vos filtres ou affichez tous les événements.
       </p>
-      @if (aVenir) {
-        <button type="button" class="btn-secondary" (click)="onToggleUpcoming(false)">
-          Voir les événements passés
+      @if (hasActiveFilters()) {
+        <button type="button" class="btn-secondary" (click)="resetFilters()">
+          Afficher tous les événements
         </button>
       }
     </div>
   } @else {
     <div class="events-grid">
-      @for (event of events(); track event.id) {
+      @for (event of filteredEvents(); track event.id) {
         @let myStatus = getMyStatus(event.id);
         @let closed = isClosed(event);
         @let tone = getGaugeTone(event);
+        @let manageable = canManageEvent(event);
 
         <article class="event-card" [class.is-closed]="closed">
           <div class="card-top">
@@ -97,11 +129,15 @@
                 <span class="status-badge inscrit">Inscrit</span>
               } @else if (myStatus?.statut === 'EN_ATTENTE') {
                 <span class="status-badge waitlist">
-                  File d'attente · #{{ myStatus?.rang ?? 1 }}
+                  En liste d'attente · Position #{{ myStatus?.rang ?? 1 }}
                 </span>
               }
             </div>
-            <span class="author-tag">Par {{ event.auteurNom }}</span>
+            @if (isMyEvent(event)) {
+              <span class="owner-badge">Organisé par vous</span>
+            } @else {
+              <span class="author-tag">Par {{ event.auteurNom }}</span>
+            }
           </div>
 
           <div class="card-body">
@@ -134,7 +170,7 @@
                 </span>
                 <span class="gauge-remaining" [class]="'tone-' + tone">
                   @if (event.complet) {
-                    Complet ({{ event.tauxRemplissage ?? 100 }}%)
+                    Complet@if (event.nombreEnAttente > 0) { · {{ event.nombreEnAttente }} en attente }
                   } @else {
                     {{ event.placesRestantes }} place{{ (event.placesRestantes ?? 0) > 1 ? 's' : '' }} restante{{ (event.placesRestantes ?? 0) > 1 ? 's' : '' }}
                   }
@@ -199,7 +235,7 @@
                   <span class="spinner"></span>
                   <span>Traitement...</span>
                 } @else {
-                  <span>Quitter la file d'attente</span>
+                  <span>Quitter la liste d'attente</span>
                 }
               </button>
             } @else {
@@ -213,7 +249,9 @@
                   <span class="spinner"></span>
                   <span>Inscription...</span>
                 } @else if (event.complet) {
-                  <span>Rejoindre la file d'attente</span>
+                  <span>
+                    Rejoindre la liste d'attente@if (event.nombreEnAttente > 0) { ({{ event.nombreEnAttente }}) }
+                  </span>
                 } @else {
                   <span>S'inscrire</span>
                 }
@@ -228,6 +266,17 @@
               {{ isParticipantsOpen(event.id) ? 'Masquer inscrits' : 'Voir inscrits' }}
             </button>
           </div>
+
+          @if (manageable) {
+            <div class="manage-actions">
+              <button type="button" class="btn-manage-edit" (click)="openEditModal(event)">
+                Modifier
+              </button>
+              <button type="button" class="btn-manage-delete" (click)="openDeleteModal(event)">
+                Supprimer
+              </button>
+            </div>
+          }
 
           @if (isParticipantsOpen(event.id)) {
             <div class="participants-panel">
@@ -256,6 +305,185 @@
           }
         </article>
       }
+    </div>
+  }
+
+  @if (showEventModal()) {
+    <div class="modal-backdrop" (click)="closeEventModal()">
+      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="event-modal-title" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <div>
+            <span class="modal-kicker">
+              {{ modalMode() === 'create' ? 'Nouvel événement' : 'Modifier l’événement' }}
+            </span>
+            <h2 id="event-modal-title">
+              {{ modalMode() === 'create' ? 'Publier un événement' : 'Mettre à jour l’événement' }}
+            </h2>
+          </div>
+          <button type="button" class="modal-close" aria-label="Fermer" (click)="closeEventModal()">×</button>
+        </div>
+
+        <form (ngSubmit)="onSubmitEventModal()" class="modal-form">
+          <div class="field">
+            <label for="evt-titre">Titre *</label>
+            <input
+              id="evt-titre"
+              name="formTitre"
+              type="text"
+              class="input-sleek"
+              maxlength="200"
+              placeholder="Ex : Conférence Cloud & IA"
+              [(ngModel)]="formTitre"
+              required
+            />
+          </div>
+
+          <div class="modal-row">
+            <div class="field">
+              <label for="evt-categorie">Catégorie *</label>
+              <select
+                id="evt-categorie"
+                name="formCategorieId"
+                class="input-sleek"
+                [(ngModel)]="formCategorieId"
+                required
+              >
+                @for (cat of categories(); track cat.id) {
+                  <option [ngValue]="cat.id">{{ cat.libelle }}</option>
+                }
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="evt-date">Date et heure *</label>
+              <input
+                id="evt-date"
+                name="formDateEvenement"
+                type="datetime-local"
+                class="input-sleek"
+                [(ngModel)]="formDateEvenement"
+                required
+              />
+            </div>
+          </div>
+
+          <div class="modal-row">
+            <div class="field">
+              <label for="evt-lieu">Lieu *</label>
+              <input
+                id="evt-lieu"
+                name="formLieu"
+                type="text"
+                class="input-sleek"
+                maxlength="150"
+                placeholder="Ex : Centre PMF, Amphi N"
+                [(ngModel)]="formLieu"
+                required
+              />
+            </div>
+
+            <div class="field">
+              <label for="evt-capacite">Capacité max (optionnel)</label>
+              <input
+                id="evt-capacite"
+                name="formCapaciteMax"
+                type="number"
+                min="1"
+                class="input-sleek"
+                placeholder="Illimité si vide"
+                [(ngModel)]="formCapaciteMax"
+              />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="evt-adresse">Adresse complète *</label>
+            <input
+              id="evt-adresse"
+              name="formAdresse"
+              type="text"
+              class="input-sleek"
+              maxlength="255"
+              placeholder="Ex : 90 rue de Tolbiac, 75013 Paris"
+              [(ngModel)]="formAdresse"
+              required
+            />
+          </div>
+
+          <div class="field">
+            <label for="evt-description">Description *</label>
+            <textarea
+              id="evt-description"
+              name="formDescription"
+              rows="3"
+              class="input-sleek textarea-sleek"
+              placeholder="Décrivez le programme, les intervenants et les modalités..."
+              [(ngModel)]="formDescription"
+              required
+            ></textarea>
+          </div>
+
+          @if (modalError()) {
+            <div class="alert-error" role="alert">{{ modalError() }}</div>
+          }
+
+          <div class="modal-actions">
+            <button type="button" class="btn-ghost" (click)="closeEventModal()" [disabled]="savingEvent()">
+              Annuler
+            </button>
+            <button type="submit" class="btn-sorbonne" [disabled]="savingEvent()">
+              @if (savingEvent()) {
+                <span class="spinner"></span> Enregistrement...
+              } @else if (modalMode() === 'create') {
+                Publier l'événement
+              } @else {
+                Enregistrer les modifications
+              }
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  @if (deletingEvent(); as target) {
+    <div class="modal-backdrop" (click)="closeDeleteModal()">
+      <div class="modal-card modal-confirm" role="dialog" aria-modal="true" aria-labelledby="delete-event-title" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <div>
+            <span class="modal-kicker danger-kicker">Confirmation requise</span>
+            <h2 id="delete-event-title">Supprimer cet événement ?</h2>
+          </div>
+          <button type="button" class="modal-close" aria-label="Fermer" (click)="closeDeleteModal()">×</button>
+        </div>
+
+        <p class="confirm-text">
+          Vous êtes sur le point de supprimer définitivement <strong>« {{ target.titre }} »</strong>.
+          Tous les participants inscrits et en liste d'attente recevront une notification d'annulation.
+        </p>
+
+        @if (deleteError()) {
+          <div class="alert-error" role="alert">{{ deleteError() }}</div>
+        }
+
+        <div class="modal-actions">
+          <button type="button" class="btn-ghost" (click)="closeDeleteModal()" [disabled]="deletingInProgress()">
+            Annuler
+          </button>
+          <button
+            type="button"
+            class="btn-danger-solid"
+            [disabled]="deletingInProgress()"
+            (click)="onConfirmDelete()"
+          >
+            @if (deletingInProgress()) {
+              <span class="spinner"></span> Suppression...
+            } @else {
+              Confirmer la suppression
+            }
+          </button>
+        </div>
+      </div>
     </div>
   }
 </section>

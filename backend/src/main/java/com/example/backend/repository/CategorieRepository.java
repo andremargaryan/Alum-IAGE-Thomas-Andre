@@ -10,4 +10,6 @@ public interface CategorieRepository extends JpaRepository<Categorie, Integer> {
 
     // Pour les listes déroulantes : findByTypePost(TypePost.EVENEMENT)
     List<Categorie> findByTypePost(TypePost typePost);
+
+    List<Categorie> findByTypePostOrderByLibelleAsc(TypePost typePost);
 }

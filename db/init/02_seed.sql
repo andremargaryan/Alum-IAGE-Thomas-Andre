@@ -66,15 +66,16 @@ INSERT INTO experience (user_id, entreprise, poste, annee_debut, annee_fin, comm
 
 INSERT INTO favorite_user (user_id, favorite_user_id) VALUES (3, 4), (3, 6), (5, 4);
 
--- Catégories (provisoires, à valider par l'équipe)
+-- Catégories événements (5 catégories) et forum
 INSERT INTO categorie (categorie_id, libelle, type_post) VALUES
- (1, 'Soirée',      'EVENEMENT'),
+ (1, 'Afterwork',   'EVENEMENT'),
  (2, 'Conférence',  'EVENEMENT'),
  (3, 'Sport',       'EVENEMENT'),
  (4, 'Atelier',     'EVENEMENT'),
  (5, 'Emploi',      'FORUM'),
  (6, 'Entraide',    'FORUM'),
- (7, 'Discussion',  'FORUM');
+ (7, 'Discussion',  'FORUM'),
+ (8, 'Forum',       'EVENEMENT');
 
 -- Posts : 1 et 2 = événements, 3 et 4 = forum
 INSERT INTO post (post_id, user_id, type_post, categorie_id, titre, description, statut) VALUES

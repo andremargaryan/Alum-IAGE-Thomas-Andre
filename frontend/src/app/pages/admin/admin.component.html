@@ -1,0 +1,200 @@
+<section class="admin-page">
+  <header class="page-hero">
+    <div class="eyebrow">
+      <span class="gold-dot"></span>
+      <span>Administration Alum-IAGE</span>
+    </div>
+    <h1 class="page-title">
+      Espace <span class="serif-italic text-sorbonne-accent">Administration</span>
+    </h1>
+    <p class="page-subtitle">
+      Traitez les demandes de statut Organisateur et gérez les rôles des membres de la communauté MIAGE.
+    </p>
+
+    <div class="admin-tabs" role="tablist">
+      <button
+        type="button"
+        role="tab"
+        class="tab-btn"
+        [class.active]="activeTab() === 'requests'"
+        (click)="setTab('requests')"
+      >
+        Demandes Organisateur
+        <span class="tab-count">{{ requests().length }}</span>
+      </button>
+      <button
+        type="button"
+        role="tab"
+        class="tab-btn"
+        [class.active]="activeTab() === 'users'"
+        (click)="setTab('users')"
+      >
+        Gestion des utilisateurs
+        <span class="tab-count">{{ users().length }}</span>
+      </button>
+    </div>
+  </header>
+
+  @if (feedbackMessage()) {
+    <div class="feedback-banner" [class]="'type-' + feedbackMessage()?.type">
+      {{ feedbackMessage()?.text }}
+    </div>
+  }
+
+  @if (errorMessage()) {
+    <div class="alert-error" role="alert">{{ errorMessage() }}</div>
+  }
+
+  @if (activeTab() === 'requests') {
+    <div class="glass-card">
+      <div class="card-header">
+        <h2>Demandes en attente ({{ requests().length }})</h2>
+        <button type="button" class="btn-ghost" (click)="loadRequests()" [disabled]="loadingRequests()">
+          Actualiser
+        </button>
+      </div>
+
+      @if (loadingRequests()) {
+        <div class="state-box">
+          <span class="spinner"></span>
+          <span>Chargement des demandes...</span>
+        </div>
+      } @else if (requests().length === 0) {
+        <div class="state-box">
+          <p class="empty-title">Aucune demande en attente</p>
+          <p class="empty-subtitle">Toutes les demandes de statut Organisateur ont été traitées.</p>
+        </div>
+      } @else {
+        <ul class="requests-list">
+          @for (user of requests(); track user.id) {
+            <li class="request-row">
+              <div class="user-info">
+                <div class="user-name-line">
+                  <span class="user-fullname">{{ user.prenom }} {{ user.nom }}</span>
+                  <span class="pending-tag">En attente</span>
+                </div>
+                <span class="user-email">
+                  {{ user.email }}@if (user.ville) { · {{ user.ville }} }
+                </span>
+
+                @if (user.messageDemandeOrganisateur) {
+                  <blockquote class="motivation-quote">
+                    « {{ user.messageDemandeOrganisateur }} »
+                  </blockquote>
+                }
+              </div>
+
+              <div class="row-actions">
+                <button
+                  type="button"
+                  class="btn-sorbonne btn-sm"
+                  [disabled]="isPending(user.id)"
+                  (click)="onApprove(user)"
+                >
+                  @if (isPending(user.id)) {
+                    <span class="spinner"></span>
+                  } @else {
+                    Accepter
+                  }
+                </button>
+
+                <button
+                  type="button"
+                  class="btn-danger-outline btn-sm"
+                  [disabled]="isPending(user.id)"
+                  (click)="onReject(user)"
+                >
+                  Refuser
+                </button>
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+  } @else {
+    <div class="glass-card">
+      <div class="card-header">
+        <h2>Membres inscrits ({{ filteredUsers().length }})</h2>
+        <button type="button" class="btn-ghost" (click)="loadUsers()" [disabled]="loadingUsers()">
+          Actualiser
+        </button>
+      </div>
+
+      <div class="search-bar">
+        <input
+          type="text"
+          class="input-sleek"
+          placeholder="Rechercher par prénom, nom, email ou ville..."
+          [ngModel]="searchQuery()"
+          (ngModelChange)="searchQuery.set($event)"
+          aria-label="Rechercher un utilisateur"
+        />
+      </div>
+
+      @if (loadingUsers()) {
+        <div class="state-box">
+          <span class="spinner"></span>
+          <span>Chargement des utilisateurs...</span>
+        </div>
+      } @else if (filteredUsers().length === 0) {
+        <div class="state-box">
+          <p class="empty-title">Aucun utilisateur trouvé</p>
+          <p class="empty-subtitle">Essayez un autre terme de recherche.</p>
+        </div>
+      } @else {
+        <ul class="requests-list">
+          @for (user of filteredUsers(); track user.id) {
+            @let selfAccount = isSelf(user);
+            @let draftRole = getDraftRole(user);
+
+            <li class="request-row">
+              <div class="user-info">
+                <div class="user-name-line">
+                  <span class="user-fullname">{{ user.prenom }} {{ user.nom }}</span>
+                  <span class="role-pill" [class]="'role-' + user.role.toLowerCase()">
+                    {{ getRoleLabel(user.role) }}
+                  </span>
+                  @if (selfAccount) {
+                    <span class="self-tag">Votre compte</span>
+                  }
+                </div>
+                <span class="user-email">
+                  {{ user.email }}@if (user.ville) { · {{ user.ville }} }
+                </span>
+              </div>
+
+              <div class="row-actions role-controls">
+                <select
+                  class="input-sleek role-select"
+                  [attr.aria-label]="'Rôle de ' + user.prenom + ' ' + user.nom"
+                  [ngModel]="draftRole"
+                  (ngModelChange)="onDraftRoleChange(user.id, $event)"
+                  [disabled]="selfAccount || isSavingRole(user.id)"
+                >
+                  <option value="ETUDIANT">Étudiant</option>
+                  <option value="ORGANISATEUR">Organisateur</option>
+                  <option value="ADMIN">Administrateur</option>
+                </select>
+
+                <button
+                  type="button"
+                  class="btn-sorbonne btn-sm"
+                  [disabled]="selfAccount || draftRole === user.role || isSavingRole(user.id)"
+                  [title]="selfAccount ? 'Vous ne pouvez pas modifier votre propre rôle' : ''"
+                  (click)="onSaveUserRole(user)"
+                >
+                  @if (isSavingRole(user.id)) {
+                    <span class="spinner"></span>
+                  } @else {
+                    Enregistrer
+                  }
+                </button>
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+  }
+</section>

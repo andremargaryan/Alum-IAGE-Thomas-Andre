@@ -48,6 +48,8 @@ public class AuthService {
                 .prenom(user.getPrenom())
                 .email(user.getEmail())
                 .role(user.getRole())
+                .demandeOrganisateur(user.getDemandeOrganisateur())
+                .messageDemandeOrganisateur(user.getMessageDemandeOrganisateur())
                 .ville(user.getVille())
                 .build();
     }

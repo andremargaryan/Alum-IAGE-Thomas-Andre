@@ -37,11 +37,13 @@ public interface PostEvenementRepository extends JpaRepository<PostEvenement, In
               AND (:lieu IS NULL
                    OR LOWER(e.lieu) LIKE LOWER(CONCAT('%', :lieu, '%'))
                    OR LOWER(e.adresse) LIKE LOWER(CONCAT('%', :lieu, '%')))
+              AND (:categorieId IS NULL OR e.categorie.id = :categorieId)
               AND (:depuis IS NULL OR e.dateEvenement >= :depuis)
             ORDER BY e.dateEvenement ASC
             """)
     List<PostEvenement> rechercher(@Param("statut") StatutPost statut,
                                    @Param("motCle") String motCle,
                                    @Param("lieu") String lieu,
+                                   @Param("categorieId") Integer categorieId,
                                    @Param("depuis") LocalDateTime depuis);
 }

@@ -1,5 +1,7 @@
 package com.example.backend.repository;
 
+import com.example.backend.entity.DemandeOrganisateur;
+import com.example.backend.entity.Role;
 import com.example.backend.entity.StatutUser;
 import com.example.backend.entity.User;
 import jakarta.persistence.LockModeType;
@@ -16,7 +18,18 @@ public interface UserRepository extends JpaRepository<User, Integer> {
 
     boolean existsByEmail(String email);
 
+    boolean existsByEmailAndIdNot(String email, Integer id);
+
     List<User> findByStatut(StatutUser statut);
+
+    List<User> findByRoleAndStatut(Role role, StatutUser statut);
+
+    List<User> findByStatutNotOrderByNomAscPrenomAsc(StatutUser statut);
+
+    List<User> findByDemandeOrganisateurAndStatutOrderByCreatedAtAsc(
+            DemandeOrganisateur demandeOrganisateur,
+            StatutUser statut
+    );
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<User> findByIdAndStatutNot(Integer id, StatutUser statut);

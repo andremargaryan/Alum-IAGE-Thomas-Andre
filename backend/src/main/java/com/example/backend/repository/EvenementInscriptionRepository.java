@@ -7,6 +7,7 @@ import com.example.backend.entity.StatutUser;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.util.Collection;
 import java.util.List;
 
 public interface EvenementInscriptionRepository extends JpaRepository<EvenementInscription, EvenementInscriptionId> {
@@ -17,6 +18,10 @@ public interface EvenementInscriptionRepository extends JpaRepository<EvenementI
     // File d'attente dans l'ordre d'arrivée : le premier de la liste est le prochain servi
     List<EvenementInscription> findByEvenementIdAndStatutOrderByDateInscriptionAscIdUserIdAsc(
             Integer evenementId, StatutInscription statut);
+
+    @EntityGraph(attributePaths = "user")
+    List<EvenementInscription> findByEvenementIdAndStatutIn(
+            Integer evenementId, Collection<StatutInscription> statuts);
 
     @EntityGraph(attributePaths = "user")
     List<EvenementInscription> findByEvenementIdAndStatutAndUserStatutOrderByIdUserIdAsc(

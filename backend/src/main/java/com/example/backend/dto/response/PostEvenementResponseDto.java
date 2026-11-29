@@ -27,13 +27,18 @@ public class PostEvenementResponseDto {
     // Jauge (calculée, jamais stockée en base)
     private Integer capaciteMax;            // null = illimité
     private long nombreInscrits;
+    private long nombreEnAttente;
     private Integer placesRestantes;        // null = illimité
     private boolean complet;
     private Integer tauxRemplissage;        // en %, null si illimité
 
-    // Conversion entité -> DTO. nombreInscrits est compté par le service (table evenement_inscription).
-    // A appeler dans une méthode @Transactional : categorie et user sont en LAZY.
     public static PostEvenementResponseDto from(PostEvenement evenement, long nombreInscrits) {
+        return from(evenement, nombreInscrits, 0);
+    }
+
+    // Conversion entité -> DTO. nombreInscrits et nombreEnAttente sont comptés par le service.
+    // A appeler dans une méthode @Transactional : categorie et user sont en LAZY.
+    public static PostEvenementResponseDto from(PostEvenement evenement, long nombreInscrits, long nombreEnAttente) {
         PostEvenementResponseDto dto = new PostEvenementResponseDto();
         dto.setId(evenement.getId());
         dto.setTitre(evenement.getTitre());
@@ -50,6 +55,7 @@ public class PostEvenementResponseDto {
 
         dto.setCapaciteMax(evenement.getCapaciteMax());
         dto.setNombreInscrits(nombreInscrits);
+        dto.setNombreEnAttente(nombreEnAttente);
         if (evenement.getCapaciteMax() != null) {
             int capacite = evenement.getCapaciteMax();
             dto.setPlacesRestantes((int) Math.max(0, capacite - nombreInscrits));

@@ -1,8 +1,11 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { catchError, forkJoin, of } from 'rxjs';
+import { AuthService } from '../../core/services/auth.service';
 import { EventService } from '../../core/services/event.service';
+import { NotificationService } from '../../core/services/notification.service';
 import {
+  EventCategory,
   EventItem,
   InscriptionStatus,
   ParticipantsResponse
@@ -17,12 +20,47 @@ import {
 })
 export class EventsComponent implements OnInit {
   private readonly eventService = inject(EventService);
+  private readonly authService = inject(AuthService);
+  private readonly notificationService = inject(NotificationService);
 
-  motCle = '';
-  lieu = '';
   aVenir = true;
 
+  readonly canCreateEvent = computed(() => this.authService.hasRole(['ORGANISATEUR', 'ADMIN']));
+
   readonly events = signal<EventItem[]>([]);
+  readonly categories = signal<EventCategory[]>([]);
+  readonly selectedCategoryId = signal<number | null>(null);
+  readonly onlyMyInscriptions = signal(false);
+  readonly quickSearch = signal('');
+
+  readonly filteredEvents = computed(() => {
+    const catId = this.selectedCategoryId();
+    const myOnly = this.onlyMyInscriptions();
+    const query = this.quickSearch().trim().toLowerCase();
+    const inscriptions = this.inscriptionsByEvent();
+
+    return this.events().filter((event) => {
+      if (catId !== null && event.categorieId !== catId) {
+        return false;
+      }
+      if (myOnly) {
+        const status = inscriptions[event.id]?.statut;
+        if (status !== 'INSCRIT' && status !== 'EN_ATTENTE') {
+          return false;
+        }
+      }
+      if (query) {
+        const matchTitre = event.titre.toLowerCase().includes(query);
+        const matchLieu = (event.lieu ?? '').toLowerCase().includes(query);
+        const matchAdresse = (event.adresse ?? '').toLowerCase().includes(query);
+        if (!matchTitre && !matchLieu && !matchAdresse) {
+          return false;
+        }
+      }
+      return true;
+    });
+  });
+
   readonly inscriptionsByEvent = signal<Record<number, InscriptionStatus>>({});
   readonly participantsByEvent = signal<Record<number, ParticipantsResponse>>({});
   readonly openParticipantsIds = signal<Set<number>>(new Set());
@@ -31,14 +69,223 @@ export class EventsComponent implements OnInit {
 
   readonly loading = signal(true);
   readonly errorMessage = signal<string | null>(null);
+  readonly pageSuccessMessage = signal<string | null>(null);
   readonly feedbackMessage = signal<{ eventId: number; text: string; type: 'success' | 'info' | 'error' } | null>(null);
 
+  // Modale création / modification d'événement
+  readonly showEventModal = signal(false);
+  readonly modalMode = signal<'create' | 'edit'>('create');
+  readonly editingEventId = signal<number | null>(null);
+  readonly savingEvent = signal(false);
+  readonly modalError = signal<string | null>(null);
+
+  formTitre = '';
+  formCategorieId: number | null = null;
+  formDateEvenement = '';
+  formLieu = '';
+  formAdresse = '';
+  formCapaciteMax: number | null = null;
+  formDescription = '';
+
+  // Modale confirmation suppression
+  readonly deletingEvent = signal<EventItem | null>(null);
+  readonly deletingInProgress = signal(false);
+  readonly deleteError = signal<string | null>(null);
+
   readonly hasActiveFilters = computed(
-    () => this.motCle.trim().length > 0 || this.lieu.trim().length > 0 || !this.aVenir
+    () =>
+      this.quickSearch().trim().length > 0 ||
+      this.selectedCategoryId() !== null ||
+      this.onlyMyInscriptions() ||
+      !this.aVenir
   );
 
   ngOnInit(): void {
+    this.authService.refreshCurrentUser().subscribe({ error: () => {} });
     this.loadEvents();
+    this.loadCategories();
+  }
+
+  isMyEvent(event: EventItem): boolean {
+    const userId = this.authService.currentUser()?.userId;
+    return userId !== undefined && event.auteurId === userId;
+  }
+
+  canManageEvent(event: EventItem): boolean {
+    const role = this.authService.userRole();
+    if (role === 'ADMIN') return true;
+    return role === 'ORGANISATEUR' && this.isMyEvent(event);
+  }
+
+  selectCategory(categoryId: number | null): void {
+    this.selectedCategoryId.set(categoryId);
+  }
+
+  toggleMyInscriptions(): void {
+    this.onlyMyInscriptions.update((v) => !v);
+  }
+
+  openCreateModal(): void {
+    this.modalMode.set('create');
+    this.editingEventId.set(null);
+    this.modalError.set(null);
+    this.pageSuccessMessage.set(null);
+    this.formTitre = '';
+    this.formCategorieId = this.categories()[0]?.id ?? null;
+    this.formDateEvenement = '';
+    this.formLieu = '';
+    this.formAdresse = '';
+    this.formCapaciteMax = null;
+    this.formDescription = '';
+    this.showEventModal.set(true);
+
+    if (this.categories().length === 0) {
+      this.loadCategories();
+    }
+  }
+
+  openEditModal(event: EventItem): void {
+    this.modalMode.set('edit');
+    this.editingEventId.set(event.id);
+    this.modalError.set(null);
+    this.pageSuccessMessage.set(null);
+    this.formTitre = event.titre;
+    this.formCategorieId = event.categorieId;
+    this.formDateEvenement = this.toDateTimeLocalValue(event.dateEvenement);
+    this.formLieu = event.lieu ?? '';
+    this.formAdresse = event.adresse ?? '';
+    this.formCapaciteMax = event.capaciteMax;
+    this.formDescription = event.description;
+    this.showEventModal.set(true);
+
+    if (this.categories().length === 0) {
+      this.loadCategories();
+    }
+  }
+
+  closeEventModal(): void {
+    if (this.savingEvent()) return;
+    this.showEventModal.set(false);
+  }
+
+  onSubmitEventModal(): void {
+    this.modalError.set(null);
+
+    if (
+      !this.formTitre.trim() ||
+      !this.formDescription.trim() ||
+      !this.formCategorieId ||
+      !this.formDateEvenement ||
+      !this.formLieu.trim() ||
+      !this.formAdresse.trim()
+    ) {
+      this.modalError.set('Veuillez remplir tous les champs obligatoires.');
+      return;
+    }
+
+    const parsedDate = new Date(this.formDateEvenement);
+    if (Number.isNaN(parsedDate.getTime())) {
+      this.modalError.set('Date d’événement invalide.');
+      return;
+    }
+
+    if (this.modalMode() === 'create' && parsedDate.getTime() <= Date.now()) {
+      this.modalError.set('La date de l’événement doit être dans le futur.');
+      return;
+    }
+
+    if (this.formCapaciteMax !== null && this.formCapaciteMax <= 0) {
+      this.modalError.set('La capacité maximale doit être un nombre positif.');
+      return;
+    }
+
+    const isoDate =
+      this.formDateEvenement.length === 16
+        ? `${this.formDateEvenement}:00`
+        : this.formDateEvenement;
+
+    const payload = {
+      titre: this.formTitre.trim(),
+      description: this.formDescription.trim(),
+      categorieId: Number(this.formCategorieId),
+      dateEvenement: isoDate,
+      lieu: this.formLieu.trim(),
+      adresse: this.formAdresse.trim(),
+      capaciteMax: this.formCapaciteMax ? Number(this.formCapaciteMax) : null
+    };
+
+    this.savingEvent.set(true);
+
+    if (this.modalMode() === 'create') {
+      this.eventService.createEvent(payload).subscribe({
+        next: (created) => {
+          this.savingEvent.set(false);
+          this.showEventModal.set(false);
+          this.pageSuccessMessage.set(`L'événement « ${created.titre} » a été créé avec succès.`);
+          this.loadEvents();
+        },
+        error: (err) => {
+          this.savingEvent.set(false);
+          this.modalError.set(
+            this.extractErrorMessage(err) || 'Impossible de créer l’événement.'
+          );
+        }
+      });
+    } else {
+      const eventId = this.editingEventId();
+      if (eventId === null) return;
+
+      this.eventService.updateEvent(eventId, payload).subscribe({
+        next: (updated) => {
+          this.savingEvent.set(false);
+          this.showEventModal.set(false);
+          this.pageSuccessMessage.set(`L'événement « ${updated.titre} » a été mis à jour.`);
+          this.loadEvents();
+          this.notificationService.loadNotifications(true);
+        },
+        error: (err) => {
+          this.savingEvent.set(false);
+          this.modalError.set(
+            this.extractErrorMessage(err) || 'Impossible de modifier l’événement.'
+          );
+        }
+      });
+    }
+  }
+
+  openDeleteModal(event: EventItem): void {
+    this.deleteError.set(null);
+    this.pageSuccessMessage.set(null);
+    this.deletingEvent.set(event);
+  }
+
+  closeDeleteModal(): void {
+    if (this.deletingInProgress()) return;
+    this.deletingEvent.set(null);
+  }
+
+  onConfirmDelete(): void {
+    const target = this.deletingEvent();
+    if (!target || this.deletingInProgress()) return;
+
+    this.deletingInProgress.set(true);
+    this.deleteError.set(null);
+
+    this.eventService.deleteEvent(target.id).subscribe({
+      next: () => {
+        this.deletingInProgress.set(false);
+        this.deletingEvent.set(null);
+        this.pageSuccessMessage.set(`L'événement « ${target.titre} » a été supprimé.`);
+        this.events.update((list) => list.filter((e) => e.id !== target.id));
+        this.notificationService.loadNotifications(true);
+      },
+      error: (err) => {
+        this.deletingInProgress.set(false);
+        this.deleteError.set(
+          this.extractErrorMessage(err) || 'Impossible de supprimer cet événement.'
+        );
+      }
+    });
   }
 
   loadEvents(): void {
@@ -47,8 +294,6 @@ export class EventsComponent implements OnInit {
 
     this.eventService
       .getEvents({
-        motCle: this.motCle,
-        lieu: this.lieu,
         aVenir: this.aVenir
       })
       .subscribe({
@@ -66,10 +311,6 @@ export class EventsComponent implements OnInit {
       });
   }
 
-  onSearch(): void {
-    this.loadEvents();
-  }
-
   onToggleUpcoming(onlyUpcoming: boolean): void {
     if (this.aVenir === onlyUpcoming) return;
     this.aVenir = onlyUpcoming;
@@ -77,10 +318,13 @@ export class EventsComponent implements OnInit {
   }
 
   resetFilters(): void {
-    this.motCle = '';
-    this.lieu = '';
-    this.aVenir = true;
-    this.loadEvents();
+    this.quickSearch.set('');
+    this.selectedCategoryId.set(null);
+    this.onlyMyInscriptions.set(false);
+    if (!this.aVenir) {
+      this.aVenir = true;
+      this.loadEvents();
+    }
   }
 
   getMyStatus(eventId: number): InscriptionStatus | null {
@@ -112,13 +356,14 @@ export class EventsComponent implements OnInit {
           [event.id]: status
         }));
         this.refreshEventAndParticipants(event.id);
+        this.notificationService.loadNotifications(true);
         this.setPending(event.id, false);
 
         if (status.statut === 'EN_ATTENTE') {
           this.feedbackMessage.set({
             eventId: event.id,
             type: 'info',
-            text: `Ajouté à la file d'attente (rang #${status.rang ?? 1}).`
+            text: `Ajouté à la liste d'attente (Position #${status.rang ?? 1}).`
           });
         } else {
           this.feedbackMessage.set({
@@ -152,6 +397,7 @@ export class EventsComponent implements OnInit {
           [event.id]: { statut: 'DESINSCRIT', rang: null }
         }));
         this.refreshEventAndParticipants(event.id);
+        this.notificationService.loadNotifications(true);
         this.setPending(event.id, false);
         this.feedbackMessage.set({
           eventId: event.id,
@@ -217,6 +463,23 @@ export class EventsComponent implements OnInit {
       hour: '2-digit',
       minute: '2-digit'
     }).format(date);
+  }
+
+  private toDateTimeLocalValue(isoDate: string): string {
+    if (!isoDate) return '';
+    return isoDate.slice(0, 16);
+  }
+
+  private loadCategories(): void {
+    this.eventService.getEventCategories().subscribe({
+      next: (cats) => {
+        this.categories.set(cats);
+        if (this.formCategorieId === null && cats.length > 0) {
+          this.formCategorieId = cats[0].id;
+        }
+      },
+      error: () => {}
+    });
   }
 
   private loadMyInscriptions(items: EventItem[]): void {

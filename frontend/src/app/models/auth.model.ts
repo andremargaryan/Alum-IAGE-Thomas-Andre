@@ -1,5 +1,7 @@
 export type Role = 'ETUDIANT' | 'ORGANISATEUR' | 'ADMIN';
 
+export type DemandeOrganisateur = 'NONE' | 'PENDING' | 'APPROVED' | 'REJECTED';
+
 export interface LoginRequest {
   email: string;
   motDePasse: string;
@@ -22,5 +24,32 @@ export interface AuthResponse {
   prenom: string;
   email: string;
   role: Role;
-  ville?: string;
+  demandeOrganisateur?: DemandeOrganisateur;
+  messageDemandeOrganisateur?: string | null;
+  ville?: string | null;
+}
+
+export interface UserProfile {
+  id: number;
+  prenom: string;
+  nom: string;
+  email: string;
+  ville: string | null;
+  role: Role;
+  statut: string;
+  demandeOrganisateur: DemandeOrganisateur;
+  messageDemandeOrganisateur?: string | null;
+  createdAt: string;
+}
+
+export interface UpdateProfileRequest {
+  prenom: string;
+  nom: string;
+  email: string;
+  ville?: string | null;
+  motDePasse?: string;
+}
+
+export interface AdminUserUpdateRequest {
+  role: Role;
 }

@@ -2,7 +2,15 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { Observable, tap } from 'rxjs';
-import { AuthResponse, LoginRequest, RegisterRequest, Role } from '../../models/auth.model';
+import {
+  AuthResponse,
+  DemandeOrganisateur,
+  LoginRequest,
+  RegisterRequest,
+  Role,
+  UpdateProfileRequest,
+  UserProfile
+} from '../../models/auth.model';
 
 @Injectable({
   providedIn: 'root'
@@ -19,6 +27,9 @@ export class AuthService {
   readonly currentUser = this.currentUserSignal.asReadonly();
   readonly isLoggedIn = computed(() => this.currentUserSignal() !== null);
   readonly userRole = computed<Role | null>(() => this.currentUserSignal()?.role ?? null);
+  readonly demandeOrganisateur = computed<DemandeOrganisateur>(
+    () => this.currentUserSignal()?.demandeOrganisateur ?? 'NONE'
+  );
 
   login(credentials: LoginRequest): Observable<AuthResponse> {
     return this.http.post<AuthResponse>(`${this.HOST_URL}/api/auth/login`, credentials).pipe(
@@ -31,6 +42,27 @@ export class AuthService {
 
   register(payload: RegisterRequest): Observable<unknown> {
     return this.http.post(`${this.HOST_URL}/users`, payload);
+  }
+
+  refreshCurrentUser(): Observable<UserProfile> {
+    return this.http.get<UserProfile>(`${this.HOST_URL}/users/me`).pipe(
+      tap((profile) => this.syncFromProfile(profile))
+    );
+  }
+
+  updateProfile(payload: UpdateProfileRequest): Observable<UserProfile> {
+    return this.http.put<UserProfile>(`${this.HOST_URL}/users/me`, payload).pipe(
+      tap((profile) => this.syncFromProfile(profile))
+    );
+  }
+
+  requestOrganizer(message?: string): Observable<UserProfile> {
+    const trimmed = message?.trim();
+    return this.http
+      .post<UserProfile>(`${this.HOST_URL}/users/me/request-organizer`, {
+        message: trimmed || null
+      })
+      .pipe(tap((profile) => this.syncFromProfile(profile)));
   }
 
   logout(): void {
@@ -46,6 +78,24 @@ export class AuthService {
   hasRole(roles: Role[]): boolean {
     const role = this.userRole();
     return role !== null && roles.includes(role);
+  }
+
+  private syncFromProfile(profile: UserProfile): void {
+    const current = this.currentUserSignal();
+    if (!current) return;
+    const updated: AuthResponse = {
+      ...current,
+      userId: profile.id,
+      prenom: profile.prenom,
+      nom: profile.nom,
+      email: profile.email,
+      ville: profile.ville,
+      role: profile.role,
+      demandeOrganisateur: profile.demandeOrganisateur,
+      messageDemandeOrganisateur: profile.messageDemandeOrganisateur ?? null
+    };
+    localStorage.setItem(this.STORAGE_KEY, JSON.stringify(updated));
+    this.currentUserSignal.set(updated);
   }
 
   private loadFromStorage(): AuthResponse | null {

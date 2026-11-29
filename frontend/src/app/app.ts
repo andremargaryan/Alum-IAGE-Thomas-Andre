@@ -1,9 +1,10 @@
-import { Component } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { HeaderComponent } from './shared/components/header/header.component';
 import { FooterComponent } from './shared/components/footer/footer.component';
 import { LoaderComponent } from './shared/components/loader/loader.component';
 import { AmbientBgComponent } from './shared/components/ambient-bg/ambient-bg.component';
+import { AuthService } from './core/services/auth.service';
 
 @Component({
   selector: 'app-root',
@@ -18,4 +19,18 @@ import { AmbientBgComponent } from './shared/components/ambient-bg/ambient-bg.co
   templateUrl: './app.html',
   styleUrl: './app.scss'
 })
-export class App {}
+export class App implements OnInit {
+  private readonly authService = inject(AuthService);
+
+  ngOnInit(): void {
+    if (this.authService.isLoggedIn()) {
+      this.authService.refreshCurrentUser().subscribe({
+        error: (err) => {
+          if (err?.status === 401) {
+            this.authService.logout();
+          }
+        }
+      });
+    }
+  }
+}
