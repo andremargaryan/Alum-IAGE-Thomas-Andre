@@ -77,7 +77,9 @@ public class InscriptionService {
         boolean libereUnePlace = inscription.getStatut() == StatutInscription.INSCRIT;
         inscription.setStatut(StatutInscription.DESINSCRIT);
         if (libereUnePlace) {
-            fileAttente(evenementId).stream().findFirst()
+            fileAttente(evenementId).stream()
+                    .filter(attente -> attente.getUser().getStatut() == StatutUser.ACTIF)
+                    .findFirst()
                     .ifPresent(premier -> {
                         premier.setStatut(StatutInscription.INSCRIT);
                         notificationService.notifierPlaceLiberee(evenement, premier.getUser());

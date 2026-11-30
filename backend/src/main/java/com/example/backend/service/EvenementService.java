@@ -87,6 +87,9 @@ public class EvenementService {
                 if (evenement.getCapaciteMax() != null && inscritsActuels >= evenement.getCapaciteMax()) {
                     break;
                 }
+                if (attente.getUser().getStatut() != StatutUser.ACTIF) {
+                    continue;
+                }
                 attente.setStatut(StatutInscription.INSCRIT);
                 inscritsActuels++;
                 notificationService.notifierPlaceLiberee(evenement, attente.getUser());
@@ -104,10 +107,7 @@ public class EvenementService {
         verifierDroitModification(evenement, acteur);
 
         List<User> destinataires = evenementInscriptionRepository
-                .findByEvenementIdAndStatutIn(evenementId, List.of(StatutInscription.INSCRIT, StatutInscription.EN_ATTENTE))
-                .stream()
-                .map(EvenementInscription::getUser)
-                .toList();
+                .findUsersByEvenementIdAndStatutIn(evenementId, List.of(StatutInscription.INSCRIT, StatutInscription.EN_ATTENTE));
 
         notificationService.notifierSuppressionEvenement(evenement.getTitre(), destinataires);
         postEvenementRepository.delete(evenement);

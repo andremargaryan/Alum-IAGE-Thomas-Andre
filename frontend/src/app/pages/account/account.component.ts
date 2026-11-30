@@ -2,6 +2,7 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
+import { NotificationService } from '../../core/services/notification.service';
 import { Role } from '../../models/auth.model';
 
 @Component({
@@ -13,6 +14,7 @@ import { Role } from '../../models/auth.model';
 })
 export class AccountComponent implements OnInit {
   readonly authService = inject(AuthService);
+  private readonly notificationService = inject(NotificationService);
 
   prenom = '';
   nom = '';
@@ -114,6 +116,7 @@ export class AccountComponent implements OnInit {
       next: () => {
         this.requestingOrganizer.set(false);
         this.requestMessage = '';
+        this.notificationService.loadNotifications(true);
         this.statusMessage.set({
           type: 'success',
           text: 'Votre demande pour devenir Organisateur a été envoyée aux administrateurs.'

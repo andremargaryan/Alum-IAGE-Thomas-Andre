@@ -1,5 +1,7 @@
 import { Injectable, OnDestroy, effect, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { NavigationEnd, Router } from '@angular/router';
+import { Subscription, filter } from 'rxjs';
 import { AuthService } from './auth.service';
 import { NotificationItem, NotificationsFeed } from '../../models/notification.model';
 
@@ -9,15 +11,25 @@ import { NotificationItem, NotificationsFeed } from '../../models/notification.m
 export class NotificationService implements OnDestroy {
   private readonly http = inject(HttpClient);
   private readonly authService = inject(AuthService);
+  private readonly router = inject(Router);
 
   private readonly API_URL = 'http://localhost:8080/api/notifications';
   private pollTimer: ReturnType<typeof setInterval> | null = null;
+  private navSub: Subscription | null = null;
 
   readonly notifications = signal<NotificationItem[]>([]);
   readonly unreadCount = signal<number>(0);
   readonly loading = signal<boolean>(false);
 
   constructor() {
+    this.navSub = this.router.events
+      .pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd))
+      .subscribe(() => {
+        if (this.authService.isLoggedIn()) {
+          this.loadNotifications(true);
+        }
+      });
+
     effect(() => {
       const loggedIn = this.authService.isLoggedIn();
       if (loggedIn) {
@@ -33,6 +45,7 @@ export class NotificationService implements OnDestroy {
 
   ngOnDestroy(): void {
     this.stopPolling();
+    this.navSub?.unsubscribe();
   }
 
   loadNotifications(silent = false): void {
