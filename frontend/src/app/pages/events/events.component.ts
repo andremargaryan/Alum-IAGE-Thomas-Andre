@@ -1,6 +1,6 @@
 import { Component, HostListener, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { catchError, forkJoin, of } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
 import { CommentService } from '../../core/services/comment.service';
@@ -29,6 +29,7 @@ export class EventsComponent implements OnInit {
   private readonly notificationService = inject(NotificationService);
   readonly favoriService = inject(FavoriService);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
 
   aVenir = true;
 
@@ -94,6 +95,7 @@ export class EventsComponent implements OnInit {
   readonly errorMessage = signal<string | null>(null);
   readonly pageSuccessMessage = signal<string | null>(null);
   readonly highlightedEventId = signal<number | null>(null);
+  private pendingPreviewEventId: number | null = null;
   readonly feedbackMessage = signal<{ eventId: number; text: string; type: 'success' | 'info' | 'error' } | null>(null);
 
   // Modale création / modification d'événement
@@ -134,6 +136,8 @@ export class EventsComponent implements OnInit {
       const eventId = rawId ? Number(rawId) : null;
       if (eventId && !Number.isNaN(eventId)) {
         this.highlightedEventId.set(eventId);
+        // Arrivée depuis une notification : on ouvrira l'aperçu une fois l'événement chargé
+        this.pendingPreviewEventId = eventId;
         this.quickSearch.set('');
         this.selectedCategoryId.set(null);
         this.onlyMyInscriptions.set(false);
@@ -502,6 +506,16 @@ export class EventsComponent implements OnInit {
     if (this.previewEventId() === null) return;
     this.previewEventId.set(null);
     this.confirmDeleteCommentId.set(null);
+
+    // Retire ?eventId de l'URL pour qu'un nouveau clic sur la même notification rouvre l'aperçu
+    if (this.route.snapshot.queryParamMap.has('eventId')) {
+      this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { eventId: null },
+        queryParamsHandling: 'merge',
+        replaceUrl: true
+      });
+    }
   }
 
   isCommentsLoading(eventId: number): boolean {
@@ -726,11 +740,22 @@ export class EventsComponent implements OnInit {
       this.loadEvents();
       return;
     }
-    if (exists) {
-      setTimeout(() => {
-        const el = document.getElementById(`event-card-${eventId}`);
-        el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }, 100);
+    if (!exists) {
+      this.pendingPreviewEventId = null;
+      return;
+    }
+
+    setTimeout(() => {
+      const el = document.getElementById(`event-card-${eventId}`);
+      el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 100);
+
+    if (this.pendingPreviewEventId === eventId) {
+      this.pendingPreviewEventId = null;
+      const target = this.events().find((e) => e.id === eventId);
+      if (target) {
+        this.openPreview(target);
+      }
     }
   }
 
