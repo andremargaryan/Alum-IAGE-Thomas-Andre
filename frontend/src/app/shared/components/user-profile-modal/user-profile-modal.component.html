@@ -1,0 +1,91 @@
+@if (modalService.isOpen()) {
+  <div class="profile-modal-backdrop" (click)="close()">
+    <div
+      class="profile-modal-card"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="profile-modal-title"
+      (click)="$event.stopPropagation()"
+    >
+      <button type="button" class="modal-close" aria-label="Fermer" (click)="close()">×</button>
+
+      @if (modalService.loading()) {
+        <div class="state-box">
+          <span class="spinner"></span>
+          <span>Chargement du profil...</span>
+        </div>
+      } @else if (modalService.error()) {
+        <div class="alert-error" role="alert">{{ modalService.error() }}</div>
+      } @else if (modalService.member(); as m) {
+        <header class="profile-header">
+          <div class="profile-avatar" [class]="'role-' + m.role.toLowerCase()">
+            {{ getInitials(m.prenom, m.nom) }}
+          </div>
+
+          <div class="profile-identity">
+            <div class="name-row">
+              <h2 id="profile-modal-title">{{ m.prenom }} {{ m.nom }}</h2>
+              <span class="role-pill" [class]="'role-' + m.role.toLowerCase()">
+                {{ getRoleLabel(m.role) }}
+              </span>
+            </div>
+
+            @if (m.ville) {
+              <p class="profile-city">{{ m.ville }}</p>
+            }
+
+            <div class="email-row">
+              <a class="email-link" [href]="'mailto:' + m.email">{{ m.email }}</a>
+              <button type="button" class="btn-copy" (click)="copyEmail(m.email)">
+                {{ copiedEmail() ? 'Copié !' : 'Copier' }}
+              </button>
+            </div>
+          </div>
+        </header>
+
+        <div class="profile-sections">
+          <section class="parcours-section">
+            <h3>Formations ({{ m.formations.length }})</h3>
+            @if (m.formations.length === 0) {
+              <p class="empty-muted">Aucune formation renseignée pour le moment.</p>
+            } @else {
+              <ul class="timeline-list">
+                @for (f of m.formations; track $index) {
+                  <li class="timeline-item">
+                    <div class="item-top">
+                      <span class="item-title">{{ f.intitule }}</span>
+                      <span class="item-years">{{ formatYears(f.anneeDebut, f.anneeFin, 'En cours') }}</span>
+                    </div>
+                    <span class="item-sub">{{ f.etablissement }}</span>
+                  </li>
+                }
+              </ul>
+            }
+          </section>
+
+          <section class="parcours-section">
+            <h3>Expériences ({{ m.experiences.length }})</h3>
+            @if (m.experiences.length === 0) {
+              <p class="empty-muted">Aucune expérience renseignée pour le moment.</p>
+            } @else {
+              <ul class="timeline-list">
+                @for (e of m.experiences; track $index) {
+                  <li class="timeline-item">
+                    <div class="item-top">
+                      <span class="item-title">{{ e.poste }}</span>
+                      <span class="item-years">{{ formatYears(e.anneeDebut, e.anneeFin, 'Actuel') }}</span>
+                    </div>
+                    <span class="item-sub">{{ e.entreprise }}</span>
+                    @if (e.retourExperience) {
+                      <blockquote class="item-quote">« {{ e.retourExperience }} »</blockquote>
+                    }
+                  </li>
+                }
+              </ul>
+            }
+          </section>
+        </div>
+      }
+    </div>
+  </div>
+}

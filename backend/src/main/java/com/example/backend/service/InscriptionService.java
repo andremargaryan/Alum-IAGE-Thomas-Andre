@@ -105,7 +105,7 @@ public class InscriptionService {
                         evenementId, StatutInscription.INSCRIT, StatutUser.ACTIF)
                 .stream()
                 .map(EvenementInscription::getUser)
-                .map(user -> new ParticipantsResponseDto.Participant(user.getNom(), user.getPrenom()))
+                .map(user -> new ParticipantsResponseDto.Participant(user.getId(), user.getNom(), user.getPrenom()))
                 .toList();
         long nombreEnAttente = inscriptions.countByEvenementIdAndStatut(evenementId, StatutInscription.EN_ATTENTE);
         return new ParticipantsResponseDto(participants, nombreEnAttente);

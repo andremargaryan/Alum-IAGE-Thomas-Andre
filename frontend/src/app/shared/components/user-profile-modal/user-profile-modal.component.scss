@@ -1,0 +1,318 @@
+.profile-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  overflow-y: auto;
+  background: rgba(3, 6, 15, 0.8);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 5.5rem 1rem 2.5rem;
+
+  @media (max-width: 560px) {
+    padding: 4.75rem 0.75rem 2rem;
+  }
+}
+
+.profile-modal-card {
+  position: relative;
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 1.85rem;
+  border-radius: 22px;
+  background: linear-gradient(160deg, rgba(17, 24, 48, 0.95), rgba(9, 13, 28, 0.98));
+  border: 1px solid rgba(212, 175, 55, 0.45);
+  box-shadow:
+    0 28px 70px -15px rgba(0, 0, 0, 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 1.35rem;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 15%;
+    right: 15%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(226, 184, 87, 0.65), transparent);
+  }
+}
+
+.modal-close {
+  position: absolute;
+  top: 1.15rem;
+  right: 1.15rem;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--line-hairline);
+  color: var(--text-secondary);
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+
+  &:hover {
+    color: #ffffff;
+    border-color: rgba(255, 255, 255, 0.25);
+  }
+}
+
+.profile-header {
+  display: flex;
+  align-items: center;
+  gap: 1.15rem;
+  padding-right: 2rem;
+
+  @media (max-width: 520px) {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+.profile-avatar {
+  width: 66px;
+  height: 66px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 1.3rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  flex-shrink: 0;
+
+  &.role-etudiant {
+    background: rgba(59, 130, 246, 0.18);
+    border: 2px solid rgba(59, 130, 246, 0.5);
+    color: #bfdbfe;
+  }
+
+  &.role-organisateur {
+    background: rgba(16, 185, 129, 0.16);
+    border: 2px solid rgba(16, 185, 129, 0.48);
+    color: #a7f3d0;
+  }
+
+  &.role-admin {
+    background: var(--sorbonne-gold-dim);
+    border: 2px solid rgba(226, 184, 87, 0.6);
+    color: #fde68a;
+  }
+}
+
+.profile-identity {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.name-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+
+  h2 {
+    font-size: 1.38rem;
+    font-weight: 800;
+    color: var(--text-primary);
+  }
+}
+
+.role-pill {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+
+  &.role-etudiant {
+    background: rgba(59, 130, 246, 0.16);
+    border: 1px solid rgba(59, 130, 246, 0.35);
+    color: #93c5fd;
+  }
+
+  &.role-organisateur {
+    background: rgba(16, 185, 129, 0.16);
+    border: 1px solid rgba(16, 185, 129, 0.35);
+    color: #6ee7b7;
+  }
+
+  &.role-admin {
+    background: var(--sorbonne-gold-dim);
+    border: 1px solid rgba(226, 184, 87, 0.45);
+    color: var(--sorbonne-gold);
+  }
+}
+
+.profile-city {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.email-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin-top: 0.15rem;
+}
+
+.email-link {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--sorbonne-gold);
+  text-decoration: none;
+  word-break: break-all;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.btn-copy {
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.05);
+  color: #cbd5e1;
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+
+  &:hover {
+    border-color: var(--sorbonne-gold);
+    color: #ffffff;
+  }
+}
+
+.profile-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+}
+
+.parcours-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+
+  h3 {
+    font-size: 0.94rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    letter-spacing: 0.01em;
+  }
+}
+
+.empty-muted {
+  font-size: 0.84rem;
+  color: var(--text-muted);
+}
+
+.timeline-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.timeline-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.8rem 0.95rem;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.item-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.item-title {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.item-years {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #93c5fd;
+  background: rgba(59, 130, 246, 0.14);
+  padding: 0.14rem 0.55rem;
+  border-radius: 999px;
+}
+
+.item-sub {
+  font-size: 0.83rem;
+  color: var(--text-secondary);
+}
+
+.item-quote {
+  margin-top: 0.35rem;
+  padding: 0.5rem 0.75rem;
+  border-left: 2px solid var(--sorbonne-gold);
+  border-radius: 0 10px 10px 0;
+  background: rgba(226, 184, 87, 0.07);
+  font-size: 0.81rem;
+  line-height: 1.48;
+  color: #e2e8f0;
+  font-style: italic;
+}
+
+.state-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 2.25rem 1rem;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+.spinner {
+  width: 24px;
+  height: 24px;
+  border: 2.5px solid rgba(255, 255, 255, 0.16);
+  border-top-color: var(--sorbonne-gold);
+  border-radius: 50%;
+  animation: spin 0.75s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.alert-error {
+  padding: 0.75rem 1rem;
+  border-radius: 12px;
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  color: #fca5a5;
+  font-size: 0.86rem;
+  text-align: center;
+}

@@ -591,14 +591,75 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem;
+}
 
-  li {
-    padding: 0.25rem 0.6rem;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid var(--line-hairline);
-    font-size: 0.76rem;
-    color: var(--text-secondary);
+.participant-chip-btn {
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--line-hairline);
+  font-family: var(--font-sans);
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.2s ease;
+
+  &:hover {
+    border-color: rgba(226, 184, 87, 0.55);
+    color: var(--text-primary);
+    background: rgba(226, 184, 87, 0.12);
+  }
+}
+
+.profile-trigger {
+  background: transparent;
+  border: none;
+  font-family: var(--font-sans);
+  cursor: pointer;
+  padding: 0;
+  text-align: left;
+  transition: color 0.18s ease, opacity 0.18s ease;
+
+  &:hover {
+    color: var(--sorbonne-gold);
+    opacity: 0.95;
+  }
+}
+
+.owner-badge.profile-trigger {
+  padding: 0.22rem 0.6rem;
+  background: rgba(212, 175, 55, 0.16);
+  border: 1px solid rgba(212, 175, 55, 0.45);
+  color: #fde68a;
+
+  &:hover {
+    background: rgba(212, 175, 55, 0.26);
+  }
+}
+
+.comment-avatar-btn {
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+
+  &:hover {
+    transform: scale(1.08);
+    box-shadow: 0 0 10px rgba(226, 184, 87, 0.4);
+  }
+}
+
+.comment-author-btn {
+  background: transparent;
+  border: none;
+  padding: 0;
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: color 0.18s ease;
+
+  &:hover {
+    color: var(--sorbonne-gold);
   }
 }
 

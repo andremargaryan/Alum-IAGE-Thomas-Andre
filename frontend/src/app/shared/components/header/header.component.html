@@ -8,6 +8,7 @@
       <nav class="nav-pill">
         <a routerLink="/events" routerLinkActive="active">Événements</a>
         <a routerLink="/forum" routerLinkActive="active">Forum</a>
+        <a routerLink="/annuaire" routerLinkActive="active">Annuaire</a>
         <a routerLink="/mon-compte" routerLinkActive="active">Mon compte</a>
         @if (authService.userRole() === 'ADMIN') {
           <a routerLink="/admin" routerLinkActive="active" class="admin-link">Administration</a>

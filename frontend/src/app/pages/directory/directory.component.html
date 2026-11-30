@@ -1,0 +1,171 @@
+<section class="directory-page">
+  <header class="directory-hero">
+    <div class="eyebrow">
+      <span class="gold-dot"></span>
+      <span>Réseau Alumni &amp; Étudiants MIAGE</span>
+    </div>
+    <h1 class="page-title">
+      Annuaire des <span class="serif-italic text-sorbonne-accent">membres</span>
+    </h1>
+    <p class="page-subtitle">
+      Retrouvez les étudiants, organisateurs et diplômés, explorez leurs parcours et contactez-les directement.
+    </p>
+  </header>
+
+  <div class="toolbar-card">
+    <div class="search-row">
+      <input
+        type="text"
+        class="input-sleek"
+        name="quickSearch"
+        [ngModel]="quickSearch()"
+        (ngModelChange)="quickSearch.set($event)"
+        placeholder="Rechercher par nom, formation, université, entreprise, poste, année ou mot-clé..."
+        aria-label="Rechercher dans l'annuaire"
+      />
+    </div>
+
+    <div class="role-pills" role="group" aria-label="Filtrer par rôle">
+      <button
+        type="button"
+        class="role-filter-pill"
+        [class.active]="selectedRole() === null"
+        (click)="selectRole(null)"
+      >
+        Tous ({{ members().length }})
+      </button>
+      <button
+        type="button"
+        class="role-filter-pill"
+        [class.active]="selectedRole() === 'ETUDIANT'"
+        (click)="selectRole('ETUDIANT')"
+      >
+        Étudiants
+      </button>
+      <button
+        type="button"
+        class="role-filter-pill"
+        [class.active]="selectedRole() === 'ORGANISATEUR'"
+        (click)="selectRole('ORGANISATEUR')"
+      >
+        Organisateurs
+      </button>
+      <button
+        type="button"
+        class="role-filter-pill"
+        [class.active]="selectedRole() === 'ADMIN'"
+        (click)="selectRole('ADMIN')"
+      >
+        Admins
+      </button>
+
+      @if (hasActiveFilters()) {
+        <button type="button" class="btn-reset" (click)="resetFilters()">
+          Réinitialiser
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (errorMessage()) {
+    <div class="alert-error" role="alert">{{ errorMessage() }}</div>
+  }
+
+  @if (loading()) {
+    <div class="loading-state">
+      <span class="spinner"></span>
+      <span>Chargement de l'annuaire...</span>
+    </div>
+  } @else if (filteredMembers().length === 0) {
+    <div class="empty-state">
+      <p class="empty-title">Aucun membre ne correspond à votre recherche</p>
+      <p class="empty-subtitle">Essayez d'élargir vos critères de recherche ou de réinitialiser les filtres.</p>
+      @if (hasActiveFilters()) {
+        <button type="button" class="btn-secondary" (click)="resetFilters()">
+          Afficher tous les membres
+        </button>
+      }
+    </div>
+  } @else {
+    <div class="members-grid">
+      @for (member of filteredMembers(); track member.id) {
+        <article class="member-card">
+          <div class="member-header">
+            <button
+              type="button"
+              class="member-avatar-btn"
+              [class]="'role-' + member.role.toLowerCase()"
+              (click)="openProfile(member.id)"
+              [attr.aria-label]="'Voir la fiche de ' + member.prenom + ' ' + member.nom"
+            >
+              {{ getInitials(member.prenom, member.nom) }}
+            </button>
+
+            <div class="member-identity">
+              <div class="name-line">
+                <button type="button" class="member-name-btn" (click)="openProfile(member.id)">
+                  {{ member.prenom }} {{ member.nom }}
+                </button>
+                <span class="role-pill" [class]="'role-' + member.role.toLowerCase()">
+                  {{ getRoleLabel(member.role) }}
+                </span>
+              </div>
+
+              @if (member.ville) {
+                <span class="member-city">{{ member.ville }}</span>
+              }
+            </div>
+          </div>
+
+          <div class="email-box">
+            <a class="email-link" [href]="'mailto:' + member.email">{{ member.email }}</a>
+            <button type="button" class="btn-copy" (click)="copyEmail($event, member)">
+              {{ copiedUserId() === member.id ? 'Copié !' : 'Copier' }}
+            </button>
+          </div>
+
+          <div class="parcours-block">
+            <h3 class="block-title">Formations</h3>
+            @if (member.formations.length === 0) {
+              <p class="empty-muted">Non renseigné</p>
+            } @else {
+              <ul class="parcours-list">
+                @for (f of member.formations; track $index) {
+                  <li class="parcours-item">
+                    <div class="item-top">
+                      <span class="item-main">{{ f.intitule }}</span>
+                      <span class="item-years">{{ formatYears(f.anneeDebut, f.anneeFin, 'En cours') }}</span>
+                    </div>
+                    <span class="item-sub">{{ f.etablissement }}</span>
+                  </li>
+                }
+              </ul>
+            }
+          </div>
+
+          <div class="parcours-block">
+            <h3 class="block-title">Expériences</h3>
+            @if (member.experiences.length === 0) {
+              <p class="empty-muted">Non renseigné</p>
+            } @else {
+              <ul class="parcours-list">
+                @for (e of member.experiences; track $index) {
+                  <li class="parcours-item">
+                    <div class="item-top">
+                      <span class="item-main">{{ e.poste }}</span>
+                      <span class="item-years">{{ formatYears(e.anneeDebut, e.anneeFin, 'Actuel') }}</span>
+                    </div>
+                    <span class="item-sub">{{ e.entreprise }}</span>
+                    @if (e.retourExperience) {
+                      <blockquote class="retour-quote">« {{ e.retourExperience }} »</blockquote>
+                    }
+                  </li>
+                }
+              </ul>
+            }
+          </div>
+        </article>
+      }
+    </div>
+  }
+</section>

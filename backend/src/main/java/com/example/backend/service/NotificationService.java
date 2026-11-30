@@ -224,6 +224,20 @@ public class NotificationService {
     }
 
     /**
+     * À appeler lorsque l'utilisateur met à jour son parcours (formations / expériences).
+     */
+    @Transactional
+    public void notifierMiseAJourParcours(User user) {
+        creerNotification(
+                "Profil mis à jour dans l'annuaire",
+                "Vos formations et expériences ont bien été enregistrées et sont désormais visibles dans l'annuaire Alum-IAGE.",
+                "PROFILE_UPDATE",
+                null,
+                List.of(user)
+        );
+    }
+
+    /**
      * À appeler lorsqu'un événement devient complet pour prévenir les utilisateurs qui l'ont mis en favori.
      */
     @Transactional

@@ -5,6 +5,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { FavoriService } from '../../core/services/favori.service';
 import { DEFAULT_FORUM_CATEGORIES, ForumService } from '../../core/services/forum.service';
 import { NotificationService } from '../../core/services/notification.service';
+import { UserProfileModalService } from '../../core/services/user-profile-modal.service';
 import { CommentItem, ForumCategory, ForumPost } from '../../models/forum.model';
 
 @Component({
@@ -18,6 +19,7 @@ export class ForumComponent implements OnInit {
   private readonly forumService = inject(ForumService);
   private readonly authService = inject(AuthService);
   private readonly notificationService = inject(NotificationService);
+  private readonly profileModalService = inject(UserProfileModalService);
   readonly favoriService = inject(FavoriService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -58,6 +60,11 @@ export class ForumComponent implements OnInit {
   formTitre = '';
   formCategorieId: number | null = DEFAULT_FORUM_CATEGORIES[0].id;
   formDescription = '';
+
+  // Modale de suppression d'un sujet
+  readonly deletingPost = signal<ForumPost | null>(null);
+  readonly deletingPostInProgress = signal(false);
+  readonly deletePostError = signal<string | null>(null);
 
   readonly filteredPosts = computed(() => {
     const catId = this.selectedCategoryId();
@@ -172,6 +179,55 @@ export class ForumComponent implements OnInit {
     const user = this.authService.currentUser();
     if (!user) return false;
     return user.role === 'ADMIN' || comment.auteurId === user.userId;
+  }
+
+  canDeletePost(post: ForumPost): boolean {
+    const user = this.authService.currentUser();
+    if (!user) return false;
+    return user.role === 'ADMIN' || post.auteurId === user.userId;
+  }
+
+  openProfile(userId: number, event?: Event): void {
+    event?.stopPropagation();
+    this.profileModalService.open(userId);
+  }
+
+  openDeletePostModal(post: ForumPost, event?: Event): void {
+    event?.stopPropagation();
+    this.deletePostError.set(null);
+    this.deletingPost.set(post);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  closeDeletePostModal(): void {
+    if (this.deletingPostInProgress()) return;
+    this.deletingPost.set(null);
+  }
+
+  onConfirmDeletePost(): void {
+    const target = this.deletingPost();
+    if (!target || this.deletingPostInProgress()) return;
+
+    this.deletingPostInProgress.set(true);
+    this.deletePostError.set(null);
+
+    this.forumService.deletePost(target.id).subscribe({
+      next: () => {
+        this.deletingPostInProgress.set(false);
+        this.deletingPost.set(null);
+        this.posts.update((list) => list.filter((p) => p.id !== target.id));
+        if (this.selectedPostId() === target.id) {
+          this.backToList();
+        }
+        this.pageSuccessMessage.set(`Le sujet « ${target.titre} » a été supprimé.`);
+      },
+      error: (err) => {
+        this.deletingPostInProgress.set(false);
+        this.deletePostError.set(
+          err?.error?.message || 'Impossible de supprimer ce sujet.'
+        );
+      }
+    });
   }
 
   getInitials(fullName: string): string {

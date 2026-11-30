@@ -22,6 +22,8 @@ public interface UserRepository extends JpaRepository<User, Integer> {
 
     List<User> findByStatut(StatutUser statut);
 
+    List<User> findByStatutOrderByNomAscPrenomAsc(StatutUser statut);
+
     List<User> findByRoleAndStatut(Role role, StatutUser statut);
 
     List<User> findByStatutNotOrderByNomAscPrenomAsc(StatutUser statut);

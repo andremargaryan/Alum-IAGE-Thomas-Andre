@@ -13,16 +13,22 @@
     <article class="detail-card">
       <div class="detail-author-row">
         <div class="author-left">
-          <div class="avatar-circle" [class.is-me]="isMyPost(post)">
+          <button
+            type="button"
+            class="avatar-circle avatar-clickable"
+            [class.is-me]="isMyPost(post)"
+            (click)="openProfile(post.auteurId, $event)"
+            [attr.aria-label]="'Voir la fiche profil de ' + post.auteurNom"
+          >
             {{ getInitials(post.auteurNom) }}
-          </div>
+          </button>
           <div class="author-meta">
-            <span class="author-name">
+            <button type="button" class="author-name-btn" (click)="openProfile(post.auteurId, $event)">
               {{ post.auteurNom }}
               @if (isMyPost(post)) {
                 <span class="me-tag">(Moi)</span>
               }
-            </span>
+            </button>
             <span class="post-submeta">
               Publié {{ formatRelativeDate(post.createdAt).toLowerCase() }}
             </span>
@@ -62,6 +68,16 @@
           </svg>
           <span>{{ favoriService.isFavorite(post.id) ? 'En favori' : 'Sauvegarder' }}</span>
         </button>
+
+        @if (canDeletePost(post)) {
+          <button
+            type="button"
+            class="action-pill btn-delete-post"
+            (click)="openDeletePostModal(post, $event)"
+          >
+            Supprimer le sujet
+          </button>
+        }
       </div>
 
       <div class="detail-divider"></div>
@@ -80,13 +96,20 @@
             @for (comment of comments; track comment.id) {
               @let fullName = comment.auteurPrenom + ' ' + comment.auteurNom;
               <li class="comment-row">
-                <div class="avatar-circle small">
+                <button
+                  type="button"
+                  class="avatar-circle small avatar-clickable"
+                  (click)="openProfile(comment.auteurId, $event)"
+                  [attr.aria-label]="'Voir la fiche profil de ' + fullName"
+                >
                   {{ getInitials(fullName) }}
-                </div>
+                </button>
                 <div class="comment-content">
                   <div class="comment-header">
                     <div class="comment-author-group">
-                      <span class="comment-author">{{ fullName }}</span>
+                      <button type="button" class="comment-author-btn" (click)="openProfile(comment.auteurId, $event)">
+                        {{ fullName }}
+                      </button>
                       <span class="comment-date">{{ formatRelativeDate(comment.createdAt) }}</span>
                     </div>
 
@@ -264,16 +287,22 @@
           <article class="post-row-card" (click)="openPostDetail(post.id)">
             <div class="row-header">
               <div class="author-left">
-                <div class="avatar-circle" [class.is-me]="isMyPost(post)">
+                <button
+                  type="button"
+                  class="avatar-circle avatar-clickable"
+                  [class.is-me]="isMyPost(post)"
+                  (click)="openProfile(post.auteurId, $event)"
+                  [attr.aria-label]="'Voir la fiche profil de ' + post.auteurNom"
+                >
                   {{ getInitials(post.auteurNom) }}
-                </div>
+                </button>
                 <div class="author-meta">
-                  <span class="author-name">
+                  <button type="button" class="author-name-btn" (click)="openProfile(post.auteurId, $event)">
                     {{ post.auteurNom }}
                     @if (isMyPost(post)) {
                       <span class="me-tag">(Moi)</span>
                     }
-                  </span>
+                  </button>
                   <span class="post-submeta">
                     {{ formatRelativeDate(post.createdAt) }}
                   </span>
@@ -318,13 +347,25 @@
                 </span>
               </div>
 
-              <button
-                type="button"
-                class="btn-open-post"
-                (click)="$event.stopPropagation(); openPostDetail(post.id)"
-              >
-                Voir le post →
-              </button>
+              <div class="row-actions-right">
+                @if (canDeletePost(post)) {
+                  <button
+                    type="button"
+                    class="btn-delete-post-sm"
+                    (click)="openDeletePostModal(post, $event)"
+                  >
+                    Supprimer
+                  </button>
+                }
+
+                <button
+                  type="button"
+                  class="btn-open-post"
+                  (click)="$event.stopPropagation(); openPostDetail(post.id)"
+                >
+                  Voir le post →
+                </button>
+              </div>
             </div>
           </article>
         }
@@ -390,6 +431,34 @@
             </button>
           </div>
         </form>
+      </div>
+    </div>
+  }
+
+  @if (deletingPost(); as target) {
+    <div class="modal-backdrop" (click)="closeDeletePostModal()">
+      <div class="modal-panel modal-confirm" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="delete-post-title">
+        <div class="modal-header">
+          <h2 id="delete-post-title">Supprimer ce sujet ?</h2>
+          <button type="button" class="modal-close" (click)="closeDeletePostModal()" aria-label="Fermer">×</button>
+        </div>
+
+        <p class="confirm-text">
+          Vous êtes sur le point de supprimer définitivement le sujet <strong>« {{ target.titre }} »</strong> ainsi que ses commentaires et likes associés.
+        </p>
+
+        @if (deletePostError()) {
+          <div class="alert-error">{{ deletePostError() }}</div>
+        }
+
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" (click)="closeDeletePostModal()" [disabled]="deletingPostInProgress()">
+            Annuler
+          </button>
+          <button type="button" class="btn-danger-solid" (click)="onConfirmDeletePost()" [disabled]="deletingPostInProgress()">
+            {{ deletingPostInProgress() ? 'Suppression...' : 'Confirmer la suppression' }}
+          </button>
+        </div>
       </div>
     </div>
   }

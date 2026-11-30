@@ -27,6 +27,7 @@ export interface InscriptionStatus {
 }
 
 export interface ParticipantItem {
+  userId: number;
   nom: string;
   prenom: string;
 }

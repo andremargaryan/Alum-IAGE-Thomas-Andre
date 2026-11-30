@@ -274,3 +274,34 @@ CREATE TABLE journal_audit (
     KEY idx_audit_date (date_action),
     KEY idx_audit_user (user_id)
 ) ENGINE=InnoDB;
+
+-- ---------------------------------------------------------------------
+-- ANNUAIRE : FORMATIONS & EXPERIENCES (saisie libre + suggestions)
+-- ---------------------------------------------------------------------
+
+CREATE TABLE user_formations (
+    id             INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    user_id        INT UNSIGNED NOT NULL,
+    intitule       VARCHAR(180) NOT NULL,
+    etablissement  VARCHAR(180) NOT NULL,
+    annee_debut    INT          NOT NULL,
+    annee_fin      INT          NULL,
+    PRIMARY KEY (id),
+    KEY idx_user_formations_user (user_id),
+    CONSTRAINT fk_user_formations_user FOREIGN KEY (user_id) REFERENCES users (user_id) ON DELETE CASCADE,
+    CONSTRAINT ck_user_formations_annees CHECK (annee_fin IS NULL OR annee_fin >= annee_debut)
+) ENGINE=InnoDB;
+
+CREATE TABLE user_experiences (
+    id                 INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    user_id            INT UNSIGNED NOT NULL,
+    poste              VARCHAR(180) NOT NULL,
+    entreprise         VARCHAR(180) NOT NULL,
+    annee_debut        INT          NOT NULL,
+    annee_fin          INT          NULL,
+    retour_experience  TEXT         NULL,
+    PRIMARY KEY (id),
+    KEY idx_user_experiences_user (user_id),
+    CONSTRAINT fk_user_experiences_user FOREIGN KEY (user_id) REFERENCES users (user_id) ON DELETE CASCADE,
+    CONSTRAINT ck_user_experiences_annees CHECK (annee_fin IS NULL OR annee_fin >= annee_debut)
+) ENGINE=InnoDB;

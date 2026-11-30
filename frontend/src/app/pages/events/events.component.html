@@ -144,9 +144,25 @@
             </div>
             <div class="card-top-right">
               @if (isMyEvent(event)) {
-                <span class="owner-badge">Organisé par vous</span>
+                <button
+                  type="button"
+                  class="owner-badge profile-trigger"
+                  (click)="openProfile(event.auteurId, $event)"
+                  (keydown.enter)="$event.stopPropagation()"
+                  aria-label="Voir votre fiche profil"
+                >
+                  Organisé par vous
+                </button>
               } @else {
-                <span class="author-tag">Par {{ event.auteurNom }}</span>
+                <button
+                  type="button"
+                  class="author-tag profile-trigger"
+                  (click)="openProfile(event.auteurId, $event)"
+                  (keydown.enter)="$event.stopPropagation()"
+                  [attr.aria-label]="'Voir la fiche profil de ' + event.auteurNom"
+                >
+                  Par {{ event.auteurNom }}
+                </button>
               }
               <button
                 type="button"
@@ -321,8 +337,16 @@
                   <p class="participants-muted">Aucun inscrit pour le moment.</p>
                 } @else {
                   <ul class="participants-list">
-                    @for (p of details.participants; track $index) {
-                      <li>{{ p.prenom }} {{ p.nom }}</li>
+                    @for (p of details.participants; track p.userId) {
+                      <li>
+                        <button
+                          type="button"
+                          class="participant-chip-btn"
+                          (click)="openProfile(p.userId, $event)"
+                        >
+                          {{ p.prenom }} {{ p.nom }}
+                        </button>
+                      </li>
                     }
                   </ul>
                 }
@@ -362,9 +386,13 @@
               }
             </div>
             <h2 id="event-preview-title" class="event-title">{{ pe.titre }}</h2>
-            <span class="author-tag">
+            <button
+              type="button"
+              class="author-tag profile-trigger"
+              (click)="openProfile(pe.auteurId, $event)"
+            >
               @if (isMyEvent(pe)) { Organisé par vous } @else { Par {{ pe.auteurNom }} }
-            </span>
+            </button>
           </div>
           <button type="button" class="modal-close" aria-label="Fermer" (click)="closePreview()">×</button>
         </div>
@@ -419,11 +447,24 @@
               @for (comment of comments; track comment.id) {
                 @let fullName = comment.auteurPrenom + ' ' + comment.auteurNom;
                 <li class="comment-row">
-                  <div class="comment-avatar">{{ getInitials(fullName) }}</div>
+                  <button
+                    type="button"
+                    class="comment-avatar comment-avatar-btn"
+                    (click)="openProfile(comment.auteurId, $event)"
+                    [attr.aria-label]="'Voir la fiche profil de ' + fullName"
+                  >
+                    {{ getInitials(fullName) }}
+                  </button>
                   <div class="comment-content">
                     <div class="comment-header">
                       <div class="comment-author-group">
-                        <span class="comment-author">{{ fullName }}</span>
+                        <button
+                          type="button"
+                          class="comment-author-btn"
+                          (click)="openProfile(comment.auteurId, $event)"
+                        >
+                          {{ fullName }}
+                        </button>
                         <span class="comment-date">{{ formatRelativeDate(comment.createdAt) }}</span>
                       </div>
 

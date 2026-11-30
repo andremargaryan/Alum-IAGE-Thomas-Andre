@@ -52,4 +52,11 @@ public class ForumController {
                                         @PathVariable("id") Integer id) {
         return forumService.basculerLike(moi.userId(), id);
     }
+
+    @DeleteMapping("/{id}")                                               // 204, ou 403 / 404
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void supprimer(@RequestAttribute(JwtInterceptor.UTILISATEUR) UtilisateurConnecte moi,
+                          @PathVariable("id") Integer id) {
+        forumService.supprimerSujet(moi.userId(), id);
+    }
 }

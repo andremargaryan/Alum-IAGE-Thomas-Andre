@@ -7,6 +7,7 @@ import com.example.backend.entity.Categorie;
 import com.example.backend.entity.PostForum;
 import com.example.backend.entity.PostLike;
 import com.example.backend.entity.PostLikeId;
+import com.example.backend.entity.Role;
 import com.example.backend.entity.StatutPost;
 import com.example.backend.entity.StatutUser;
 import com.example.backend.entity.TypePost;
@@ -73,6 +74,21 @@ public class ForumService {
     @Transactional(readOnly = true)
     public PostForumResponseDto getSujet(Integer moiId, Integer postId) {
         return versDto(trouverSujetPublie(postId), moiId);
+    }
+
+    @Transactional
+    public void supprimerSujet(Integer moiId, Integer postId) {
+        User moi = trouverUtilisateurActif(moiId);
+        PostForum post = trouverSujetPublie(postId);
+
+        boolean estAuteur = post.getUser().getId().equals(moi.getId());
+        boolean estAdmin = moi.getRole() == Role.ADMIN;
+        if (!estAuteur && !estAdmin) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Vous ne pouvez supprimer que vos propres sujets");
+        }
+
+        postForumRepository.delete(post);
     }
 
     // ------------------------------------------------------------ Like / unlike

@@ -8,9 +8,19 @@
       Mon <span class="serif-italic text-sorbonne-accent">compte</span>
     </h1>
     <p class="page-subtitle">
-      Gérez vos informations personnelles et suivez votre statut au sein de la communauté MIAGE.
+      Gérez vos informations personnelles, votre parcours MIAGE et votre statut au sein de la communauté.
     </p>
   </header>
+
+  @if (!loadingParcours() && showEmptyReminder()) {
+    <div class="reminder-banner" role="status">
+      <span class="reminder-badge">Profil à compléter</span>
+      <p>
+        Vous n'avez pas encore renseigné de formation ni d'expérience professionnelle.
+        Complétez votre parcours ci-dessous pour apparaître pleinement dans l'annuaire et faciliter les échanges avec les étudiants et alumni !
+      </p>
+    </div>
+  }
 
   <div class="account-grid">
     <!-- Bloc 1 : Mes informations -->
@@ -205,4 +215,251 @@
       }
     </article>
   </div>
+
+  <!-- Bloc 3 : Mon parcours (Formations & Expériences) -->
+  <article class="glass-card parcours-card">
+    <div class="card-header">
+      <div>
+        <h2>Mon parcours (Annuaire)</h2>
+        <p class="parcours-hint">
+          Sélectionnez une suggestion existante ou saisissez librement votre formation, établissement, poste ou entreprise.
+        </p>
+      </div>
+    </div>
+
+    <datalist id="suggestions-formations">
+      @for (opt of suggestions().formations; track opt) {
+        <option [value]="opt"></option>
+      }
+    </datalist>
+    <datalist id="suggestions-etablissements">
+      @for (opt of suggestions().etablissements; track opt) {
+        <option [value]="opt"></option>
+      }
+    </datalist>
+    <datalist id="suggestions-postes">
+      @for (opt of suggestions().postes; track opt) {
+        <option [value]="opt"></option>
+      }
+    </datalist>
+    <datalist id="suggestions-entreprises">
+      @for (opt of suggestions().entreprises; track opt) {
+        <option [value]="opt"></option>
+      }
+    </datalist>
+
+    @if (loadingParcours()) {
+      <div class="loading-inline">
+        <span class="spinner"></span>
+        <span>Chargement de votre parcours...</span>
+      </div>
+    } @else {
+      <form (ngSubmit)="onSaveParcours()" class="parcours-form">
+        <!-- Formations -->
+        <div class="sub-section">
+          <div class="sub-header">
+            <h3>Formations ({{ formations.length }})</h3>
+            <button type="button" class="btn-add" (click)="addFormation()">
+              + Ajouter une formation
+            </button>
+          </div>
+
+          @if (formations.length === 0) {
+            <p class="empty-sub">Aucune formation ajoutée. Cliquez sur « + Ajouter une formation » pour commencer.</p>
+          } @else {
+            <div class="items-stack">
+              @for (f of formations; track $index) {
+                <div class="parcours-item-card">
+                  <div class="item-card-top">
+                    <span class="item-index">Formation #{{ $index + 1 }}</span>
+                    <button type="button" class="btn-remove" (click)="removeFormation($index)">
+                      Supprimer
+                    </button>
+                  </div>
+
+                  <div class="inline-row">
+                    <div class="field">
+                      <label [for]="'form-intitule-' + $index">Intitulé de formation *</label>
+                      <input
+                        [id]="'form-intitule-' + $index"
+                        [name]="'formIntitule-' + $index"
+                        type="text"
+                        list="suggestions-formations"
+                        class="input-sleek"
+                        placeholder="Ex : Master 1 MIAGE - IBI"
+                        [(ngModel)]="f.intitule"
+                        required
+                      />
+                    </div>
+
+                    <div class="field">
+                      <label [for]="'form-etab-' + $index">Établissement *</label>
+                      <input
+                        [id]="'form-etab-' + $index"
+                        [name]="'formEtab-' + $index"
+                        type="text"
+                        list="suggestions-etablissements"
+                        class="input-sleek"
+                        placeholder="Ex : Université Paris 1 Panthéon-Sorbonne"
+                        [(ngModel)]="f.etablissement"
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  <div class="inline-row years-row">
+                    <div class="field">
+                      <label [for]="'form-debut-' + $index">Année de début *</label>
+                      <input
+                        [id]="'form-debut-' + $index"
+                        [name]="'formDebut-' + $index"
+                        type="number"
+                        min="1960"
+                        max="2100"
+                        class="input-sleek"
+                        [(ngModel)]="f.anneeDebut"
+                        required
+                      />
+                    </div>
+
+                    <div class="field">
+                      <label [for]="'form-fin-' + $index">Année de fin (vide si en cours)</label>
+                      <input
+                        [id]="'form-fin-' + $index"
+                        [name]="'formFin-' + $index"
+                        type="number"
+                        min="1960"
+                        max="2100"
+                        class="input-sleek"
+                        placeholder="En cours"
+                        [(ngModel)]="f.anneeFin"
+                      />
+                    </div>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </div>
+
+        <!-- Expériences -->
+        <div class="sub-section">
+          <div class="sub-header">
+            <h3>Expériences professionnelles ({{ experiences.length }})</h3>
+            <button type="button" class="btn-add" (click)="addExperience()">
+              + Ajouter une expérience
+            </button>
+          </div>
+
+          @if (experiences.length === 0) {
+            <p class="empty-sub">Aucune expérience ajoutée. Cliquez sur « + Ajouter une expérience » pour partager votre parcours.</p>
+          } @else {
+            <div class="items-stack">
+              @for (e of experiences; track $index) {
+                <div class="parcours-item-card">
+                  <div class="item-card-top">
+                    <span class="item-index">Expérience #{{ $index + 1 }}</span>
+                    <button type="button" class="btn-remove" (click)="removeExperience($index)">
+                      Supprimer
+                    </button>
+                  </div>
+
+                  <div class="inline-row">
+                    <div class="field">
+                      <label [for]="'exp-poste-' + $index">Poste *</label>
+                      <input
+                        [id]="'exp-poste-' + $index"
+                        [name]="'expPoste-' + $index"
+                        type="text"
+                        list="suggestions-postes"
+                        class="input-sleek"
+                        placeholder="Ex : Business Analyst Alternant"
+                        [(ngModel)]="e.poste"
+                        required
+                      />
+                    </div>
+
+                    <div class="field">
+                      <label [for]="'exp-ent-' + $index">Entreprise *</label>
+                      <input
+                        [id]="'exp-ent-' + $index"
+                        [name]="'expEnt-' + $index"
+                        type="text"
+                        list="suggestions-entreprises"
+                        class="input-sleek"
+                        placeholder="Ex : Crédit Agricole CIB"
+                        [(ngModel)]="e.entreprise"
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  <div class="inline-row years-row">
+                    <div class="field">
+                      <label [for]="'exp-debut-' + $index">Année de début *</label>
+                      <input
+                        [id]="'exp-debut-' + $index"
+                        [name]="'expDebut-' + $index"
+                        type="number"
+                        min="1960"
+                        max="2100"
+                        class="input-sleek"
+                        [(ngModel)]="e.anneeDebut"
+                        required
+                      />
+                    </div>
+
+                    <div class="field">
+                      <label [for]="'exp-fin-' + $index">Année de fin (vide si poste actuel)</label>
+                      <input
+                        [id]="'exp-fin-' + $index"
+                        [name]="'expFin-' + $index"
+                        type="number"
+                        min="1960"
+                        max="2100"
+                        class="input-sleek"
+                        placeholder="Actuel"
+                        [(ngModel)]="e.anneeFin"
+                      />
+                    </div>
+                  </div>
+
+                  <div class="field">
+                    <label [for]="'exp-retour-' + $index">Retour d'expérience / commentaire</label>
+                    <textarea
+                      [id]="'exp-retour-' + $index"
+                      [name]="'expRetour-' + $index"
+                      rows="2"
+                      maxlength="3000"
+                      class="input-sleek textarea-sleek"
+                      placeholder="Partagez votre avis sur les missions, l'ambiance, la stack ou les conseils d'entretien..."
+                      [(ngModel)]="e.retourExperience"
+                    ></textarea>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </div>
+
+        @if (parcoursError()) {
+          <div class="alert-error" role="alert">{{ parcoursError() }}</div>
+        }
+
+        @if (parcoursSuccess()) {
+          <div class="alert-success">{{ parcoursSuccess() }}</div>
+        }
+
+        <div class="parcours-actions">
+          <button type="submit" class="btn-sorbonne" [disabled]="savingParcours()">
+            @if (savingParcours()) {
+              <span class="spinner"></span> Enregistrement du parcours...
+            } @else {
+              Enregistrer mon parcours dans l'annuaire
+            }
+          </button>
+        </div>
+      </form>
+    }
+  </article>
 </section>

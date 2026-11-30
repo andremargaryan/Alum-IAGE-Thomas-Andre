@@ -45,6 +45,10 @@ export class ForumService {
     return this.http.post<ForumPost>(this.API_URL, payload);
   }
 
+  deletePost(postId: number): Observable<void> {
+    return this.http.delete<void>(`${this.API_URL}/${postId}`);
+  }
+
   toggleLike(postId: number): Observable<LikeResponse> {
     return this.http.post<LikeResponse>(`${this.API_URL}/${postId}/like`, {});
   }

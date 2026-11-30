@@ -7,6 +7,7 @@ import { CommentService } from '../../core/services/comment.service';
 import { EventService } from '../../core/services/event.service';
 import { FavoriService } from '../../core/services/favori.service';
 import { NotificationService } from '../../core/services/notification.service';
+import { UserProfileModalService } from '../../core/services/user-profile-modal.service';
 import {
   EventCategory,
   EventItem,
@@ -27,6 +28,7 @@ export class EventsComponent implements OnInit {
   private readonly commentService = inject(CommentService);
   private readonly authService = inject(AuthService);
   private readonly notificationService = inject(NotificationService);
+  private readonly profileModalService = inject(UserProfileModalService);
   readonly favoriService = inject(FavoriService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -158,6 +160,11 @@ export class EventsComponent implements OnInit {
     const role = this.authService.userRole();
     if (role === 'ADMIN') return true;
     return role === 'ORGANISATEUR' && this.isMyEvent(event);
+  }
+
+  openProfile(userId: number, event?: Event): void {
+    event?.stopPropagation();
+    this.profileModalService.open(userId);
   }
 
   selectCategory(categoryId: number | null): void {

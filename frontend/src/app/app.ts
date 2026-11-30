@@ -4,6 +4,7 @@ import { HeaderComponent } from './shared/components/header/header.component';
 import { FooterComponent } from './shared/components/footer/footer.component';
 import { LoaderComponent } from './shared/components/loader/loader.component';
 import { AmbientBgComponent } from './shared/components/ambient-bg/ambient-bg.component';
+import { UserProfileModalComponent } from './shared/components/user-profile-modal/user-profile-modal.component';
 import { AuthService } from './core/services/auth.service';
 
 @Component({
@@ -14,7 +15,8 @@ import { AuthService } from './core/services/auth.service';
     HeaderComponent,
     FooterComponent,
     LoaderComponent,
-    AmbientBgComponent
+    AmbientBgComponent,
+    UserProfileModalComponent
   ],
   templateUrl: './app.html',
   styleUrl: './app.scss'
