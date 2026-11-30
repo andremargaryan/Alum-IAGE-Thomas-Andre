@@ -1,4 +1,4 @@
-import { Component, HostListener, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, HostListener, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { catchError, forkJoin, of } from 'rxjs';
@@ -30,6 +30,7 @@ export class EventsComponent implements OnInit {
   readonly favoriService = inject(FavoriService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly elementRef = inject(ElementRef<HTMLElement>);
 
   aVenir = true;
 
@@ -180,6 +181,7 @@ export class EventsComponent implements OnInit {
     this.formCapaciteMax = null;
     this.formDescription = '';
     this.showEventModal.set(true);
+    this.scrollModalToTop();
 
     if (this.categories().length === 0) {
       this.loadCategories();
@@ -199,6 +201,7 @@ export class EventsComponent implements OnInit {
     this.formCapaciteMax = event.capaciteMax;
     this.formDescription = event.description;
     this.showEventModal.set(true);
+    this.scrollModalToTop();
 
     if (this.categories().length === 0) {
       this.loadCategories();
@@ -299,6 +302,7 @@ export class EventsComponent implements OnInit {
     this.deleteError.set(null);
     this.pageSuccessMessage.set(null);
     this.deletingEvent.set(event);
+    this.scrollModalToTop();
   }
 
   closeDeleteModal(): void {
@@ -497,8 +501,19 @@ export class EventsComponent implements OnInit {
   openPreview(event: EventItem): void {
     this.confirmDeleteCommentId.set(null);
     this.previewEventId.set(event.id);
+    this.scrollModalToTop();
     // Rechargement à chaque ouverture pour voir les nouveaux commentaires
     this.loadComments(event.id);
+  }
+
+  private scrollModalToTop(): void {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    requestAnimationFrame(() => {
+      const backdrop = this.elementRef.nativeElement.querySelector('.modal-backdrop') as HTMLElement | null;
+      if (backdrop) {
+        backdrop.scrollTop = 0;
+      }
+    });
   }
 
   @HostListener('document:keydown.escape')

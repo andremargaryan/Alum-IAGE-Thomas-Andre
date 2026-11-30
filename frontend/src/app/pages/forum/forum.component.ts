@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
@@ -21,6 +21,7 @@ export class ForumComponent implements OnInit {
   readonly favoriService = inject(FavoriService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly elementRef = inject(ElementRef<HTMLElement>);
 
   readonly posts = signal<ForumPost[]>([]);
   readonly categories = signal<ForumCategory[]>([...DEFAULT_FORUM_CATEGORIES]);
@@ -206,6 +207,13 @@ export class ForumComponent implements OnInit {
     this.formCategorieId = this.categories()[0]?.id ?? DEFAULT_FORUM_CATEGORIES[0].id;
     this.formDescription = '';
     this.showCreateModal.set(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    requestAnimationFrame(() => {
+      const backdrop = this.elementRef.nativeElement.querySelector('.modal-backdrop') as HTMLElement | null;
+      if (backdrop) {
+        backdrop.scrollTop = 0;
+      }
+    });
   }
 
   closeCreateModal(): void {
