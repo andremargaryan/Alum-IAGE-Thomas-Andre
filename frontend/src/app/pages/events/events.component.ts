@@ -1,6 +1,6 @@
 import { Component, ElementRef, HostListener, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, forkJoin, of } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
 import { CommentService } from '../../core/services/comment.service';
@@ -19,14 +19,14 @@ import { CommentItem } from '../../models/forum.model';
 @Component({
   selector: 'app-events',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, RouterLink],
   templateUrl: './events.component.html',
   styleUrl: './events.component.scss'
 })
 export class EventsComponent implements OnInit {
   private readonly eventService = inject(EventService);
   private readonly commentService = inject(CommentService);
-  private readonly authService = inject(AuthService);
+  readonly authService = inject(AuthService);
   private readonly notificationService = inject(NotificationService);
   private readonly profileModalService = inject(UserProfileModalService);
   readonly favoriService = inject(FavoriService);
@@ -37,6 +37,7 @@ export class EventsComponent implements OnInit {
   aVenir = true;
 
   readonly canCreateEvent = computed(() => this.authService.hasRole(['ORGANISATEUR', 'ADMIN']));
+  readonly isStudent = computed(() => this.authService.userRole() === 'ETUDIANT');
 
   readonly events = signal<EventItem[]>([]);
   readonly categories = signal<EventCategory[]>([]);

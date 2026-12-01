@@ -185,16 +185,17 @@
   } @else {
     <!-- VUE LISTE DES DISCUSSIONS (inspirée de la maquette) -->
     <header class="forum-hero">
-      <div class="eyebrow">
-        <span class="gold-dot"></span>
-        <span>Communauté Sorbonne MIAGE</span>
-      </div>
       <h1 class="page-title">
         Espace Forum &amp; <span class="serif-italic text-sorbonne-accent">Discussions</span>
       </h1>
       <p class="page-subtitle">
         Partagez des offres, demandez des retours d'expérience ou échangez avec les alumni du réseau.
       </p>
+
+      <a routerLink="/mon-compte" class="account-reminder-cta">
+        <span class="gold-dot"></span>
+        <span>N'oubliez pas de mettre à jour vos informations personnelles →</span>
+      </a>
     </header>
 
     @if (pageSuccessMessage()) {

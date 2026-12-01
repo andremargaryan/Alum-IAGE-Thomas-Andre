@@ -77,6 +77,22 @@
   border-radius: 999px;
   font-size: 0.82rem;
   color: #e2e8f0;
+  text-decoration: none;
+  cursor: pointer;
+  transition: border-color 0.22s ease, background-color 0.22s ease, transform 0.22s ease;
+
+  &:hover {
+    background: rgba(59, 130, 246, 0.14);
+    border-color: rgba(226, 184, 87, 0.45);
+    color: #ffffff;
+    transform: translateY(-1px);
+  }
+
+  &.active {
+    background: rgba(59, 130, 246, 0.2);
+    border-color: rgba(226, 184, 87, 0.55);
+    color: #ffffff;
+  }
 }
 
 .status-dot {

@@ -54,6 +54,29 @@
   line-height: 1.5;
 }
 
+.account-reminder-cta {
+  margin-top: 0.45rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.44rem 1rem;
+  border-radius: 999px;
+  border: 1px solid rgba(59, 130, 246, 0.35);
+  background: rgba(59, 130, 246, 0.1);
+  color: #bfdbfe;
+  font-size: 0.81rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: all 0.22s ease;
+
+  &:hover {
+    background: rgba(59, 130, 246, 0.2);
+    border-color: rgba(226, 184, 87, 0.55);
+    color: #ffffff;
+    transform: translateY(-1px);
+  }
+}
+
 /* Barre d'outils (Recherche + Mes posts + Nouveau post + Thématiques) */
 .toolbar-card {
   display: flex;

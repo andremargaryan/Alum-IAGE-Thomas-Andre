@@ -9,7 +9,6 @@
         <a routerLink="/events" routerLinkActive="active">Événements</a>
         <a routerLink="/forum" routerLinkActive="active">Forum</a>
         <a routerLink="/annuaire" routerLinkActive="active">Annuaire</a>
-        <a routerLink="/mon-compte" routerLinkActive="active">Mon compte</a>
         @if (authService.userRole() === 'ADMIN') {
           <a routerLink="/admin" routerLinkActive="active" class="admin-link">Administration</a>
         }
@@ -17,11 +16,11 @@
 
       <div class="nav-actions">
         <app-notification-bell />
-        <div class="user-chip">
+        <a routerLink="/mon-compte" routerLinkActive="active" class="user-chip" title="Accéder à mon compte">
           <span class="status-dot"></span>
           <span>{{ authService.currentUser()?.prenom }}</span>
           <span class="role-tag">{{ authService.userRole() }}</span>
-        </div>
+        </a>
         <button type="button" class="btn-logout" (click)="authService.logout()">
           Déconnexion
         </button>

@@ -1,9 +1,5 @@
 <section class="events-page">
   <header class="events-hero">
-    <div class="eyebrow">
-      <span class="gold-dot"></span>
-      <span>Vie du réseau Sorbonne MIAGE</span>
-    </div>
     <h1 class="page-title">
       Événements <span class="serif-italic text-sorbonne-accent">Alumni</span>
     </h1>
@@ -15,6 +11,15 @@
       <button type="button" class="btn-sorbonne create-trigger" (click)="openCreateModal()">
         + Créer un événement
       </button>
+    } @else if (isStudent()) {
+      <a routerLink="/mon-compte" class="student-org-cta">
+        <span class="gold-dot"></span>
+        @if (authService.demandeOrganisateur() === 'PENDING') {
+          <span>Demande Organisateur en attente →</span>
+        } @else {
+          <span>Demander le statut Organisateur →</span>
+        }
+      </a>
     }
   </header>
 

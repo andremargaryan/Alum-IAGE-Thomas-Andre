@@ -882,6 +882,29 @@
   margin-top: 0.65rem;
 }
 
+.student-org-cta {
+  margin-top: 0.55rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.45rem 1rem;
+  border-radius: 999px;
+  border: 1px solid rgba(226, 184, 87, 0.38);
+  background: rgba(226, 184, 87, 0.08);
+  color: #fde68a;
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: all 0.22s ease;
+
+  &:hover {
+    background: rgba(226, 184, 87, 0.16);
+    border-color: rgba(226, 184, 87, 0.7);
+    color: #ffffff;
+    transform: translateY(-1px);
+  }
+}
+
 .alert-success {
   background: rgba(16, 185, 129, 0.12);
   border: 1px solid rgba(16, 185, 129, 0.32);

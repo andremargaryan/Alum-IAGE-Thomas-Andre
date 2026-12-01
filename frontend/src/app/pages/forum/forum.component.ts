@@ -1,6 +1,6 @@
 import { Component, ElementRef, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { FavoriService } from '../../core/services/favori.service';
 import { DEFAULT_FORUM_CATEGORIES, ForumService } from '../../core/services/forum.service';
@@ -11,7 +11,7 @@ import { CommentItem, ForumCategory, ForumPost } from '../../models/forum.model'
 @Component({
   selector: 'app-forum',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, RouterLink],
   templateUrl: './forum.component.html',
   styleUrl: './forum.component.scss'
 })
